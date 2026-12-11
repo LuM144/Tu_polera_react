@@ -75,8 +75,9 @@ function AdminEditarProducto() {
         id,
         producto,
         categorias,
+        cargando,
+        guardando,
         categoria,
-        colores,
         tallasDisponibles,
         tallaUnica,
         formulario,
@@ -90,11 +91,6 @@ function AdminEditarProducto() {
         subirImagen,
         guardarProducto
     } = useAdminEditarProducto();
-
-    // Si el color guardado ya no está en la lista, se mantiene visible.
-    const opcionesColor = formulario.color && !colores.includes(formulario.color)
-        ? [...colores, formulario.color]
-        : colores;
 
     const imagenExistente = Object.hasOwn(images, formulario.imagen)
         ? formulario.imagen
@@ -136,12 +132,16 @@ function AdminEditarProducto() {
                             </Link>
                         </div>
 
-                        {id && !producto ? (
+                        {cargando ? (
+                            <div className="admin-tarjeta" role="status">
+                                Cargando datos del producto...
+                            </div>
+                        ) : id && !producto ? (
                             <div className="admin-tarjeta">
                                 <h2>Producto no encontrado</h2>
 
                                 <p>
-                                    No existe un producto con el ID solicitado.
+                                    {error || "No existe un producto con el ID solicitado."}
                                 </p>
 
                                 <Link
@@ -161,7 +161,26 @@ function AdminEditarProducto() {
 
                                 <form onSubmit={guardarProducto}>
                                     <div className="row g-3">
-                                        <div className="col-md-6">
+                                        <div className="col-md-4">
+                                            <label htmlFor="codigo" className="form-label">
+                                                Código del producto
+                                            </label>
+
+                                            <input
+                                                type="text"
+                                                className="form-control"
+                                                id="codigo"
+                                                name="codigo"
+                                                maxLength="30"
+                                                minLength="3"
+                                                placeholder="POL-010"
+                                                value={formulario.codigo}
+                                                onChange={actualizarCampo}
+                                                required
+                                            />
+                                        </div>
+
+                                        <div className="col-md-4">
                                             <label htmlFor="nombre" className="form-label">
                                                 Nombre del producto
                                             </label>
@@ -177,7 +196,7 @@ function AdminEditarProducto() {
                                             />
                                         </div>
 
-                                        <div className="col-md-6">
+                                        <div className="col-md-4">
                                             <label htmlFor="categoriaId" className="form-label">
                                                 Categoría
                                             </label>
@@ -228,24 +247,17 @@ function AdminEditarProducto() {
                                                 Color
                                             </label>
 
-                                            <select
-                                                className="form-select"
+                                            <input
+                                                type="text"
+                                                className="form-control"
                                                 id="color"
                                                 name="color"
                                                 value={formulario.color}
                                                 onChange={actualizarCampo}
                                                 required
-                                            >
-                                                <option value="">
-                                                    Seleccionar color
-                                                </option>
-
-                                                {opcionesColor.map(color => (
-                                                    <option key={color} value={color}>
-                                                        {mostrarNombre(color)}
-                                                    </option>
-                                                ))}
-                                            </select>
+                                                maxLength="40"
+                                                placeholder="Ej.: rojo"
+                                            />
                                         </div>
 
                                         <div className="col-md-4">
@@ -265,6 +277,21 @@ function AdminEditarProducto() {
                                                 onChange={actualizarCampo}
                                             />
                                         </div>
+                                    </div>
+
+                                    <div className="form-check form-switch mt-3">
+                                        <input
+                                            id="productoActivo"
+                                            name="activo"
+                                            type="checkbox"
+                                            role="switch"
+                                            className="form-check-input"
+                                            checked={formulario.activo}
+                                            onChange={actualizarCampo}
+                                        />
+                                        <label htmlFor="productoActivo" className="form-check-label">
+                                            Producto activo en la tienda
+                                        </label>
                                     </div>
 
                                     {!categoria && (
@@ -514,10 +541,13 @@ function AdminEditarProducto() {
                                         <button
                                             type="submit"
                                             className="btn btn-primary"
+                                            disabled={guardando || cargando}
                                         >
-                                            {producto
-                                                ? "Guardar cambios"
-                                                : "Crear producto"}
+                                            {guardando
+                                                ? "Guardando..."
+                                                : producto
+                                                    ? "Guardar cambios"
+                                                    : "Crear producto"}
                                         </button>
 
                                         <Link

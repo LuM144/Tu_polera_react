@@ -9,15 +9,18 @@ import useMisCompras, {
     formatearFecha
 } from "../../assets/js/tienda/useMisCompras";
 import { formatearPrecio } from "../../assets/js/tienda/catalogo";
+import {
+    calcularSubtotalCompra,
+    esOrdenPagada,
+    esOrdenPendiente
+} from "../../assets/js/tienda/compras";
 
 function DetalleCompra({ compra, calcularTotalCompra }) {
     const estado = describirEstado(compra);
 
-    const subtotal = (compra.items || []).reduce(
-        (total, item) =>
-            total + (Number(item.precio) || 0) * (Number(item.cantidad) || 0),
-        0
-    );
+    // Los importes los calcula el servidor; aquí solo se muestran.
+    const subtotal = calcularSubtotalCompra(compra);
+    const pagada = esOrdenPagada(compra);
 
     return (
         <article className="boleta-usuario">
@@ -52,12 +55,7 @@ function DetalleCompra({ compra, calcularTotalCompra }) {
                                 <td>{item.talla || "—"}</td>
                                 <td>{item.cantidad}</td>
                                 <td>{formatearPrecio(item.precio)}</td>
-                                <td>
-                                    {formatearPrecio(
-                                        (Number(item.precio) || 0) *
-                                        (Number(item.cantidad) || 0)
-                                    )}
-                                </td>
+                                <td>{formatearPrecio(item.subtotal)}</td>
                             </tr>
                         ))}
                     </tbody>
@@ -76,10 +74,16 @@ function DetalleCompra({ compra, calcularTotalCompra }) {
                 </div>
 
                 <div className="boleta-total">
-                    <strong>Total pagado</strong>
+                    <strong>{pagada ? "Total pagado" : "Total de la orden"}</strong>
                     <strong>{formatearPrecio(calcularTotalCompra(compra))}</strong>
                 </div>
             </div>
+
+            {esOrdenPendiente(compra) && (
+                <p className="carrito-nota" role="status">
+                    Esta orden está pendiente de pago. Todavía no se ha realizado ningún cobro.
+                </p>
+            )}
 
             {compra.despacho?.direccion && (
                 <p className="boleta-despacho">
@@ -88,8 +92,10 @@ function DetalleCompra({ compra, calcularTotalCompra }) {
                 </p>
             )}
 
-            {/* Solo las compras confirmadas tienen ficha de prendas. */}
-            {compra.estado === "exitosa" && <FichasPedido compra={compra} />}
+            {/* Solo las compras pagadas tienen ficha de prendas. */}
+            {pagada && (
+                <FichasPedido compra={compra} />
+            )}
 
             <Link to="/usuario/compras" className="btn btn-outline-dark">
                 Volver a mis compras
@@ -103,6 +109,8 @@ function MisCompras() {
         usuario,
         compras,
         compraSeleccionada,
+        cargando,
+        error,
         id,
         calcularTotalCompra
     } = useMisCompras();
@@ -116,7 +124,10 @@ function MisCompras() {
             <NavbarTienda />
 
             <main className="container py-5">
-                {id ? (
+                {error && <div className="alert alert-danger" role="alert">{error}</div>}
+                {cargando ? (
+                    <p role="status">Consultando tus órdenes...</p>
+                ) : id ? (
                     compraSeleccionada ? (
                         <DetalleCompra
                             compra={compraSeleccionada}

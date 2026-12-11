@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import Icono from "../Iconos";
+import MapaDireccion from "./MapaDireccion";
 
 // Permite ingresar una dirección de despacho manualmente.
 function SelectorDireccion({ destino, alSeleccionar, alLimpiar }) {
@@ -9,6 +10,7 @@ function SelectorDireccion({ destino, alSeleccionar, alLimpiar }) {
     const [comuna, setComuna] = useState("");
     const [region, setRegion] = useState("");
     const [referencia, setReferencia] = useState("");
+    const [coordenadas, setCoordenadas] = useState(null);
     const [error, setError] = useState("");
 
     function seleccionarDireccion(evento) {
@@ -32,14 +34,20 @@ function SelectorDireccion({ destino, alSeleccionar, alLimpiar }) {
             return;
         }
 
+        if (!coordenadas) {
+            setError("Marca el punto de entrega en el mapa para cotizar el despacho.");
+            return;
+        }
+
         const direccion = `${datos.calle} ${datos.numero}, ${datos.comuna}, ${datos.region}, Chile`;
 
         alSeleccionar({
             ...datos,
             direccion,
+            latitud: coordenadas.latitud,
+            longitud: coordenadas.longitud,
             codigoPais: "CL",
             metodoSeleccion: "manual",
-            verificadaPorGoogle: false
         });
 
         setError("");
@@ -52,6 +60,7 @@ function SelectorDireccion({ destino, alSeleccionar, alLimpiar }) {
         setComuna("");
         setRegion("");
         setReferencia("");
+        setCoordenadas(null);
         setError("");
     }
 
@@ -78,17 +87,19 @@ function SelectorDireccion({ destino, alSeleccionar, alLimpiar }) {
                                 <span>Referencia</span> {destino.referencia}
                             </li>
                         )}
+                        <li>
+                            <span>Punto</span> {destino.latitud}, {destino.longitud}
+                        </li>
                     </ul>
 
                     <p className="selector-direccion-estados">
-                        <span className="estado-pendiente">
-                            Dirección ingresada manualmente
+                        <span className="estado-verificada">
+                            Punto seleccionado en el mapa
                         </span>
                     </p>
 
                     <p className="carrito-nota">
-                        El despacho utiliza una tarifa fija de prueba. La
-                        dirección no ha sido verificada geográficamente.
+                        Confirma que el punto marcado coincida con la dirección escrita.
                     </p>
 
                     <button
@@ -102,7 +113,7 @@ function SelectorDireccion({ destino, alSeleccionar, alLimpiar }) {
             ) : (
                 <form onSubmit={seleccionarDireccion}>
                     <p className="carrito-nota">
-                        Ingresa la dirección donde deseas recibir tu compra.
+                        Ingresa la dirección y marca el punto exacto de entrega en el mapa.
                     </p>
 
                     <div className="mb-3">
@@ -121,6 +132,23 @@ function SelectorDireccion({ destino, alSeleccionar, alLimpiar }) {
                             required
                         />
                     </div>
+
+                    <label className="form-label" htmlFor="mapaDireccion">
+                        Punto de entrega
+                    </label>
+
+                    <MapaDireccion
+                        alSeleccionar={nuevaCoordenada => {
+                            setCoordenadas(nuevaCoordenada);
+                            setError("");
+                        }}
+                    />
+
+                    <p className="carrito-nota" role="status">
+                        {coordenadas
+                            ? `Punto seleccionado: ${coordenadas.latitud}, ${coordenadas.longitud}`
+                            : "Haz clic en el mapa para marcar el punto de entrega."}
+                    </p>
 
                     <div className="mb-3">
                         <label htmlFor="numeroDespacho" className="form-label">
@@ -201,8 +229,9 @@ function SelectorDireccion({ destino, alSeleccionar, alLimpiar }) {
                     <button
                         type="submit"
                         className="btn btn-dark"
+                        disabled={!coordenadas}
                     >
-                        Usar esta dirección
+                        Cotizar despacho
                     </button>
                 </form>
             )}

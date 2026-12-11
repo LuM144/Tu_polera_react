@@ -1,15 +1,13 @@
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-
-import { regiones } from "../../data/regionesComunas";
 
 import {
     validarCorreo,
-    validarRutChileno,
-    normalizarRut,
-    obtenerUsuarios
+    validarRutChileno
 } from "../../assets/js/tienda/validacionesAuth";
+
+import { listarRegiones, listarComunas } from "../../services/regionesService";
+import { registrar } from "../../services/authService";
 
 import NavbarTienda from "../../components/tienda/NavbarTienda";
 import FooterTienda from "../../components/tienda/FooterTienda";
@@ -21,19 +19,67 @@ function Registro() {
         nombre: "",
         correo: "",
         rut: "",
-        region: "",
-        comuna: "",
+        region: "",   // id de la región (como texto, por el <select>)
+        comuna: "",   // id de la comuna (como texto, por el <select>)
         password: "",
         confirmar: "",
         aceptaTerminos: false
     });
 
     const [errores, setErrores] = useState({});
+    const [regiones, setRegiones] = useState([]);
+    const [comunas, setComunas] = useState([]);
+    const [enviando, setEnviando] = useState(false);
 
-    const comunas = regiones[formulario.region] || [];
+    // Cargar las regiones desde el backend al abrir la página.
+    useEffect(() => {
+        let cancelado = false;
+
+        listarRegiones()
+            .then((datos) => {
+                if (!cancelado) setRegiones(datos);
+            })
+            .catch(() => {
+                if (!cancelado) {
+                    setErrores({
+                        general:
+                            "No se pudieron cargar las regiones. Verifica que el servidor esté disponible."
+                    });
+                }
+            });
+
+        return () => {
+            cancelado = true;
+        };
+    }, []);
+
+    // Cargar las comunas cada vez que cambia la región seleccionada.
+    useEffect(() => {
+        if (!formulario.region) {
+            return;
+        }
+
+        let cancelado = false;
+
+        listarComunas(formulario.region)
+            .then((datos) => {
+                if (!cancelado) setComunas(datos);
+            })
+            .catch(() => {
+                if (!cancelado) setComunas([]);
+            });
+
+        return () => {
+            cancelado = true;
+        };
+    }, [formulario.region]);
 
     function manejarCambio(e) {
         const { name, value, type, checked } = e.target;
+
+        if (name === "region") {
+            setComunas([]);
+        }
 
         setFormulario((formularioAnterior) => ({
             ...formularioAnterior,
@@ -47,7 +93,7 @@ function Registro() {
         }));
     }
 
-    function manejarRegistro(e) {
+    async function manejarRegistro(e) {
         e.preventDefault();
 
         const nuevosErrores = {};
@@ -80,7 +126,9 @@ function Registro() {
         // Validar comuna.
         if (!formulario.comuna) {
             nuevosErrores.comuna = "Selecciona una comuna.";
-        } else if (!comunas.includes(formulario.comuna)) {
+        } else if (
+            !comunas.some((comuna) => String(comuna.id) === formulario.comuna)
+        ) {
             nuevosErrores.comuna = "Selecciona una comuna válida.";
         }
 
@@ -111,62 +159,18 @@ function Registro() {
             return;
         }
 
-        // Obtener los usuarios registrados.
-        const usuarios = obtenerUsuarios();
-
-        // Comprobar si el correo ya está registrado.
-        const correoExiste = usuarios.some(
-            (usuario) =>
-                usuario.correo.toLowerCase() ===
-                formulario.correo.trim().toLowerCase()
-        );
-
-        if (correoExiste) {
-            setErrores({
-                correo: "Este correo ya está registrado."
-            });
-            return;
-        }
-
-        // Comprobar si el RUT ya está registrado.
-        const rutNormalizado = normalizarRut(formulario.rut);
-
-        const rutExiste = usuarios.some(
-            (usuario) =>
-                normalizarRut(usuario.rut) === rutNormalizado
-        );
-
-        if (rutExiste) {
-            setErrores({
-                rut: "Este RUT ya está registrado."
-            });
-            return;
-        }
-
-        // Generar un ID para el nuevo usuario.
-        const nuevoId =
-            usuarios.length > 0
-                ? Math.max(...usuarios.map((usuario) => usuario.id || 0)) + 1
-                : 1;
-
-        const nuevoUsuario = {
-            id: nuevoId,
-            nombre: formulario.nombre.trim(),
-            correo: formulario.correo.trim().toLowerCase(),
-            rut: rutNormalizado,
-            region: formulario.region,
-            comuna: formulario.comuna,
-            password: formulario.password,
-            rol: "cliente"
-        };
+        // El backend valida el RUN, el correo duplicado y el resto de los datos.
+        setEnviando(true);
 
         try {
-            usuarios.push(nuevoUsuario);
-
-            localStorage.setItem(
-                "usuarios",
-                JSON.stringify(usuarios)
-            );
+            await registrar({
+                run: formulario.rut.trim(),
+                nombre: formulario.nombre.trim(),
+                correo: formulario.correo.trim().toLowerCase(),
+                password: formulario.password,
+                idRegion: Number(formulario.region),
+                idComuna: Number(formulario.comuna)
+            });
 
             navigate("/login", {
                 state: {
@@ -174,11 +178,27 @@ function Registro() {
                         "Cuenta creada correctamente. Ya puedes iniciar sesión."
                 }
             });
-        } catch {
-            setErrores({
-                general:
-                    "No fue posible guardar la cuenta. Inténtalo nuevamente."
-            });
+        } catch (error) {
+            if (error instanceof TypeError) {
+                setErrores({
+                    general:
+                        "No se pudo conectar con el servidor. Inténtalo nuevamente."
+                });
+            } else if (error.status === 409) {
+                setErrores({
+                    general:
+                        error.message ||
+                        "El correo o el RUT ya están registrados."
+                });
+            } else {
+                setErrores({
+                    general:
+                        error.message ||
+                        "No fue posible crear la cuenta. Inténtalo nuevamente."
+                });
+            }
+        } finally {
+            setEnviando(false);
         }
     }
 
@@ -318,9 +338,9 @@ function Registro() {
                                     Selecciona una región
                                 </option>
 
-                                {Object.keys(regiones).map((region) => (
-                                    <option key={region} value={region}>
-                                        {region}
+                                {regiones.map((region) => (
+                                    <option key={region.id} value={region.id}>
+                                        {region.nombre}
                                     </option>
                                 ))}
                             </select>
@@ -355,8 +375,8 @@ function Registro() {
                                 </option>
 
                                 {comunas.map((comuna) => (
-                                    <option key={comuna} value={comuna}>
-                                        {comuna}
+                                    <option key={comuna.id} value={comuna.id}>
+                                        {comuna.nombre}
                                     </option>
                                 ))}
                             </select>
@@ -457,8 +477,9 @@ function Registro() {
                         <button
                             type="submit"
                             className="btn btn-tienda w-100"
+                            disabled={enviando}
                         >
-                            Crear cuenta
+                            {enviando ? "Creando cuenta..." : "Crear cuenta"}
                         </button>
 
                         <p className="enlace-auth">

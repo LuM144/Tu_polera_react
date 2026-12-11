@@ -6,6 +6,9 @@ import useAdminVerUsuario from "../../assets/js/admin/useAdminVerUsuario";
 function AdminVerUsuario() {
     const {
         usuario,
+        cargando,
+        eliminando,
+        error,
         mostrarModal,
         abrirModal,
         cerrarModal,
@@ -19,7 +22,15 @@ function AdminVerUsuario() {
                     <AdminSidebar />
 
                     <main className="col-md-9 col-lg-10 bg-light p-4 p-md-5">
-                        {!usuario ? (
+                        {error && (
+                            <div className="alert alert-danger" role="alert">
+                                {error}
+                            </div>
+                        )}
+
+                        {cargando ? (
+                            <p role="status">Cargando usuario...</p>
+                        ) : !usuario ? (
                             <>
                                 <h1 className="fw-bold">
                                     Usuario no encontrado
@@ -57,7 +68,7 @@ function AdminVerUsuario() {
 
                                 <div className="card shadow-sm">
                                     <div className="card-body">
-                                        <h2>{usuario.nombre}</h2>
+                                        <h2>{usuario.nombreCompleto}</h2>
 
                                         <hr />
 
@@ -67,7 +78,7 @@ function AdminVerUsuario() {
 
                                         <p>
                                             <strong>Nombre:</strong>{" "}
-                                            {usuario.nombre}
+                                            {usuario.nombreCompleto}
                                         </p>
 
                                         <p>
@@ -76,7 +87,7 @@ function AdminVerUsuario() {
                                         </p>
 
                                         <p>
-                                            <strong>RUT:</strong> {usuario.rut}
+                                            <strong>RUT:</strong> {usuario.run}
                                         </p>
 
                                         <p>
@@ -90,7 +101,7 @@ function AdminVerUsuario() {
                                         </p>
 
                                         <p>
-                                            <strong>Rol:</strong> {usuario.rol}
+                                            <strong>Rol:</strong> {usuario.rolTexto}
                                         </p>
 
                                         <hr />
@@ -158,8 +169,9 @@ function AdminVerUsuario() {
                                                         type="button"
                                                         className="btn btn-danger"
                                                         onClick={eliminarUsuario}
+                                                        disabled={eliminando}
                                                     >
-                                                        Eliminar
+                                                        {eliminando ? "Desactivando..." : "Eliminar"}
                                                     </button>
                                                 </div>
                                             </div>

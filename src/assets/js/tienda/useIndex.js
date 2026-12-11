@@ -1,12 +1,16 @@
 
 import { useEffect, useState } from "react";
-import { UsuariosTest } from "../../../data/usuariosTest";
 import { images } from "../../../data/imagenes";
 import {
-    cargarCategorias,
-    cargarProductos,
+    migrarProducto,
+    normalizarCategoria,
     obtenerRutaImagen as resolverImagen
 } from "./catalogo";
+import {
+    cargarCatalogoApi,
+    cargarDestacadosApi,
+    normalizarDestacados
+} from "../../../services/catalogoApi";
 
 const noticiasIniciales = [
     {
@@ -53,107 +57,96 @@ const bannersIniciales = [
     }
 ];
 
-function leerLocalStorage(clave, valorInicial) {
-    try {
-        const datoGuardado = localStorage.getItem(clave);
-
-        if (datoGuardado === null) {
-            return valorInicial;
-        }
-
-        return JSON.parse(datoGuardado);
-    } catch (error) {
-        console.error(`Error al leer ${clave}:`, error);
-        return valorInicial;
-    }
-}
-
-function guardarSiNoExiste(clave, datos) {
-    if (localStorage.getItem(clave) === null) {
-        localStorage.setItem(clave, JSON.stringify(datos));
-    }
-}
-
-function obtenerId(producto) {
-    return producto?.id ?? producto;
-}
-
-// Carga los datos iniciales de la página.
-function cargarDatosIniciales() {
-    const usuarios = leerLocalStorage("usuarios", UsuariosTest);
-
-    // Las categorías y los productos se cargan (y migran si es necesario)
-    // desde el módulo compartido del catálogo.
-    const categoriasNormalizadas = cargarCategorias();
-    const productosGuardados = cargarProductos(categoriasNormalizadas);
-
-    const destacadosGuardados = leerLocalStorage(
-        "productosDestacados",
-        []
+// Convierte la respuesta de /productos/destacados en productos listos para
+// mostrar. Se prefiere el dato del catálogo público; si el producto no está
+// ahí, se usa el que vino en la respuesta (si venía completo).
+function resolverDestacados(respuesta, productosApi, categoriasApi) {
+    const delCatalogo = new Map(
+        productosApi.map(producto => [String(producto.id), producto])
     );
 
-    const sesionGuardada = leerLocalStorage("usuarioActual", null);
-
-    let usuario = sesionGuardada;
-
-    if (typeof usuario === "string") {
-        try {
-            usuario = JSON.parse(usuario);
-        } catch {
-            usuario =
-                usuarios.find(
-                    item => item.correo === sesionGuardada
-                ) ?? null;
-        }
-    }
-
-    let destacados;
-
-    if (
-        Array.isArray(destacadosGuardados) &&
-        destacadosGuardados.length > 0
-    ) {
-        if (
-            typeof destacadosGuardados[0] === "object" &&
-            destacadosGuardados[0] !== null
-        ) {
-            destacados = destacadosGuardados.map(destacado =>
-                productosGuardados.find(
-                    producto =>
-                        String(producto.id) === String(destacado.id)
-                ) ?? destacado
-            );
-        } else {
-            destacados = destacadosGuardados
-                .map(id =>
-                    productosGuardados.find(
-                        producto =>
-                            String(producto.id) ===
-                            String(obtenerId(id))
-                    )
-                )
-                .filter(Boolean);
-        }
-    } else {
-        destacados = productosGuardados.slice(0, 6);
-    }
-
-    return {
-        productos: Array.isArray(productosGuardados)
-            ? productosGuardados
-            : [],
-        productosDestacados: destacados.slice(0, 6),
-        categorias: categoriasNormalizadas,
-        usuarioActual: usuario
-    };
+    return normalizarDestacados(respuesta)
+        .map(({ id, producto }) =>
+            delCatalogo.get(String(id)) ??
+            (producto ? migrarProducto(producto, categoriasApi) : null)
+        )
+        .filter(producto => producto && producto.activo !== false);
 }
 
 export default function useIndex() {
-    const [datosIniciales] = useState(() => cargarDatosIniciales());
+    const [productos, setProductos] = useState([]);
+    const [productosDestacados, setProductosDestacados] = useState([]);
+    const [categorias, setCategorias] = useState([]);
+    const [cargando, setCargando] = useState(true);
+    const [error, setError] = useState("");
+    const [errorDestacados, setErrorDestacados] = useState("");
 
-    // Crear los usuarios de prueba solamente si todavía no existen.
     useEffect(() => {
-        guardarSiNoExiste("usuarios", UsuariosTest);
+        const controlador = new AbortController();
+
+        async function cargarDatos() {
+            try {
+                // Los destacados se piden aparte: si fallan, las categorías
+                // y el catálogo igual se muestran.
+                const [resultadoCatalogo, resultadoDestacados] = await Promise.allSettled([
+                    cargarCatalogoApi(controlador.signal),
+                    cargarDestacadosApi(controlador.signal)
+                ]);
+
+                if (controlador.signal.aborted) return;
+
+                if (resultadoCatalogo.status === "rejected") {
+                    setError(
+                        resultadoCatalogo.reason?.message ||
+                        "No se pudo cargar el catálogo."
+                    );
+                    return;
+                }
+
+                const catalogo = resultadoCatalogo.value;
+                const categoriasApi = catalogo.categorias
+                    .filter(categoria => categoria.activa !== false)
+                    .map(normalizarCategoria);
+                const productosApi = catalogo.productos
+                    .filter(producto => producto.activo !== false)
+                    .map(producto => migrarProducto(producto, categoriasApi));
+
+                setCategorias(categoriasApi);
+                setProductos(productosApi);
+
+                if (resultadoDestacados.status === "rejected") {
+                    setErrorDestacados(
+                        resultadoDestacados.reason?.message ||
+                        "No se pudieron cargar los productos destacados."
+                    );
+                    return;
+                }
+
+                try {
+                    setProductosDestacados(
+                        resolverDestacados(
+                            resultadoDestacados.value,
+                            productosApi,
+                            categoriasApi
+                        )
+                    );
+                } catch (errorDestacado) {
+                    setErrorDestacados(
+                        errorDestacado.message ||
+                        "No se pudieron cargar los productos destacados."
+                    );
+                }
+            } catch (errorCarga) {
+                if (errorCarga.name !== "AbortError") {
+                    setError(errorCarga.message || "No se pudo cargar el catálogo.");
+                }
+            } finally {
+                if (!controlador.signal.aborted) setCargando(false);
+            }
+        }
+
+        cargarDatos();
+        return () => controlador.abort();
     }, []);
 
     function obtenerPrecioFinal(producto) {
@@ -174,12 +167,14 @@ export default function useIndex() {
     }
 
     return {
-        productos: datosIniciales.productos,
-        productosDestacados: datosIniciales.productosDestacados,
-        categorias: datosIniciales.categorias,
+        productos,
+        productosDestacados,
+        categorias,
+        cargando,
+        error,
+        errorDestacados,
         bannersIniciales,
         noticiasIniciales,
-        usuarioActual: datosIniciales.usuarioActual,
         obtenerPrecioFinal,
         formatearPrecio,
         obtenerRutaImagen

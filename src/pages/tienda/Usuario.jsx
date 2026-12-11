@@ -1,46 +1,18 @@
 
-import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import NavbarTienda from "../../components/tienda/NavbarTienda";
 import FooterTienda from "../../components/tienda/FooterTienda";
 import Icono from "../../components/Iconos";
+import { useAuth } from "../../auth/useAuth";
 
 function Usuario() {
     const navigate = useNavigate();
-
-    const [usuario] = useState(() => {
-        const usuarioGuardado = localStorage.getItem("usuarioActual");
-
-        if (!usuarioGuardado) {
-            return null;
-        }
-
-        try {
-            const usuarioActual = JSON.parse(usuarioGuardado);
-
-            // Comprobar que los datos guardados sean válidos.
-            if (!usuarioActual || !usuarioActual.nombre || !usuarioActual.rol) {
-                return null;
-            }
-
-            return usuarioActual;
-        } catch {
-            return null;
-        }
-    });
-
-    // Comprobar si existe una sesión iniciada.
-    useEffect(() => {
-        if (!usuario) {
-            localStorage.removeItem("usuarioActual");
-            navigate("/login", { replace: true });
-        }
-    }, [usuario, navigate]);
+    const { usuario, cerrarSesion: cerrarSesionActual } = useAuth();
 
     // Cerrar la sesión del usuario.
     function cerrarSesion() {
-        localStorage.removeItem("usuarioActual");
+        cerrarSesionActual();
         navigate("/", { replace: true });
     }
 

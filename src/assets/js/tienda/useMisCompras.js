@@ -1,90 +1,71 @@
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useAuth } from "../../../auth/useAuth";
+import { adaptarOrden, listarMisOrdenes, obtenerOrden } from "../../../services/ventasApi";
+import {
+    calcularTotalCompra,
+    describirEstadoOrden,
+    formatearFecha,
+} from "./compras";
 
-import { useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { calcularTotalCompra, obtenerCompras } from "./compras";
-
-// Mismo identificador que se usa al registrar la compra en el carrito.
-function obtenerIdentificador(usuario) {
-    return usuario.id ?? usuario.correo?.toLowerCase();
-}
-
-function obtenerUsuarioActual() {
-    try {
-        return JSON.parse(localStorage.getItem("usuarioActual") || "null");
-    } catch {
-        return null;
-    }
-}
-
-export function formatearFecha(fecha) {
-    const objeto = new Date(
-        /^\d{4}-\d{2}-\d{2}$/.test(String(fecha))
-            ? `${fecha}T00:00:00`
-            : fecha
-    );
-
-    if (Number.isNaN(objeto.getTime())) {
-        return String(fecha ?? "");
-    }
-
-    return objeto.toLocaleDateString("es-CL", {
-        day: "2-digit",
-        month: "long",
-        year: "numeric"
-    });
-}
+export { formatearFecha };
 
 export function describirEstado(compra) {
-    return compra.estado === "exitosa"
-        ? { texto: "Pagada", clase: "pagada" }
-        : { texto: "Pago rechazado", clase: "rechazada" };
+    return describirEstadoOrden(compra);
 }
 
 function useMisCompras() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const location = useLocation();
+    const { usuario } = useAuth();
+    const [compras, setCompras] = useState([]);
+    const [compraSeleccionada, setCompraSeleccionada] = useState(
+        location.state?.orden ? adaptarOrden(location.state.orden) : null
+    );
+    const [cargando, setCargando] = useState(true);
+    const [error, setError] = useState("");
 
-    // Se obtiene la sesión directamente desde localStorage.
-    const usuario = obtenerUsuarioActual();
-
-    const sesionValida =
-        usuario &&
-        usuario.nombre &&
-        usuario.rol;
-
-    // Si no existe una sesión válida, no se muestran compras.
-    const compras = sesionValida
-        ? obtenerCompras()
-            .filter(compra => {
-                const identificador = obtenerIdentificador(usuario);
-
-                return (
-                    compra.usuarioId !== undefined &&
-                    compra.usuarioId !== null &&
-                    String(compra.usuarioId) === String(identificador)
-                );
-            })
-            .sort((a, b) => new Date(b.fecha) - new Date(a.fecha))
-        : [];
-
-    // El efecto solamente se encarga de redireccionar.
     useEffect(() => {
-        if (!sesionValida) {
+        if (!usuario) {
             navigate("/login", { replace: true });
+            return undefined;
         }
-    }, [sesionValida, navigate]);
 
-    // El detalle solo se encuentra entre las compras del propio usuario.
-    const compraSeleccionada = id
-        ? compras.find(compra => String(compra.id) === String(id)) ?? null
-        : null;
+        const controlador = new AbortController();
+        setCargando(true);
+        setError("");
+
+        const cargar = id
+            ? obtenerOrden(id, controlador.signal).then(orden => {
+                setCompraSeleccionada(adaptarOrden(orden));
+            })
+            : listarMisOrdenes({ page: 0, size: 20, signal: controlador.signal })
+                .then(pagina => {
+                    const ordenes = Array.isArray(pagina?.content) ? pagina.content : [];
+                    setCompras(ordenes.map(adaptarOrden));
+                });
+
+        cargar.catch(errorCarga => {
+            if (errorCarga.name !== "AbortError") {
+                setError(errorCarga.message || "No se pudo consultar el historial.");
+            }
+        }).finally(() => {
+            if (!controlador.signal.aborted) setCargando(false);
+        });
+
+        return () => controlador.abort();
+    }, [id, navigate, usuario]);
 
     return {
-        usuario: sesionValida ? usuario : null,
+        usuario,
         compras,
         compraSeleccionada,
         id,
-        calcularTotalCompra
+        cargando,
+        error,
+        disponible: true,
+        calcularTotalCompra,
     };
 }
 

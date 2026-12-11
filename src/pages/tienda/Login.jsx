@@ -6,13 +6,14 @@ import NavbarTienda from "../../components/tienda/NavbarTienda";
 import FooterTienda from "../../components/tienda/FooterTienda";
 
 import {
-    validarCorreo,
-    obtenerUsuarios
+    validarCorreo
 } from "../../assets/js/tienda/validacionesAuth";
+import { useAuth } from "../../auth/useAuth";
 
 function Login() {
     const navigate = useNavigate();
     const location = useLocation();
+    const { iniciarSesion } = useAuth();
 
     const [formulario, setFormulario] = useState({
         correo: "",
@@ -36,67 +37,54 @@ function Login() {
         });
     }
 
-    function manejarLogin(e) {
-        e.preventDefault();
+    async function manejarLogin(e) {
+    e.preventDefault();
 
-        const nuevosErrores = {};
+    const nuevosErrores = {};
 
-        if (!formulario.correo.trim()) {
-            nuevosErrores.correo = "Ingresa tu correo electrónico.";
-        } else if (!validarCorreo(formulario.correo)) {
-            nuevosErrores.correo = "Ingresa un correo electrónico válido.";
-        }
+    if (!formulario.correo.trim()) {
+        nuevosErrores.correo = "Ingresa tu correo electrónico.";
+    } else if (!validarCorreo(formulario.correo)) {
+        nuevosErrores.correo = "Ingresa un correo electrónico válido.";
+    }
 
-        if (!formulario.password) {
-            nuevosErrores.password = "Ingresa tu contraseña.";
-        }
+    if (!formulario.password) {
+        nuevosErrores.password = "Ingresa tu contraseña.";
+    }
 
-        setErrores(nuevosErrores);
+    setErrores(nuevosErrores);
 
-        if (Object.keys(nuevosErrores).length > 0) {
-            return;
-        }
+    if (Object.keys(nuevosErrores).length > 0) {
+        return;
+    }
 
-        const usuarios = obtenerUsuarios();
-
-        const usuarioEncontrado = usuarios.find(
-            (usuario) =>
-                usuario.correo.toLowerCase() ===
-                formulario.correo.trim().toLowerCase()
+    try {
+        const usuario = await iniciarSesion(
+            formulario.correo.trim().toLowerCase(),
+            formulario.password
         );
 
-        if (!usuarioEncontrado) {
-            setErrores({
-                correo: "No existe una cuenta con este correo."
-            });
-            return;
-        }
+        const destinoSolicitado = location.state?.from;
 
-        if (usuarioEncontrado.password !== formulario.password) {
-            setErrores({
-                password: "La contraseña es incorrecta."
-            });
-            return;
-        }
-
-        // Guardar los datos de sesión sin incluir la contraseña.
-        const datosSesion = { ...usuarioEncontrado };
-        delete datosSesion.password;
-
-        localStorage.setItem(
-            "usuarioActual",
-            JSON.stringify(datosSesion)
-        );
-
-        // Redirigir según el rol del usuario.
-        if (usuarioEncontrado.rol === "administrador") {
+        if (destinoSolicitado?.pathname) {
+            navigate(destinoSolicitado, { replace: true });
+        } else if (usuario.rol === "administrador") {
             navigate("/admin");
-        } else if (usuarioEncontrado.rol === "vendedor") {
+        } else if (usuario.rol === "vendedor") {
             navigate("/admin/productos");
         } else {
             navigate("/usuario");
         }
+    } catch (error) {
+        if (error.status === 401 || error.status === 403) {
+            setErrores({ password: "Correo o contraseña incorrectos." });
+        } else if (error instanceof TypeError) {
+            setErrores({ correo: "No se pudo conectar con el servidor." });
+        } else {
+            setErrores({ correo: error.message });
+        }
     }
+}
 
     return (
         <div className="pagina-tienda">

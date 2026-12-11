@@ -906,6 +906,35 @@
     border-radius: var(--tp-radio);
 }
 
+@media (max-width: 767.98px) {
+    .pagina-tienda .carousel-home .carousel-caption {
+        bottom: 0.75rem;
+    }
+}
+
+@media (max-width: 359.98px) {
+    .pagina-tienda .carousel-home .carousel-caption {
+        padding: 0.625rem !important;
+    }
+
+    .pagina-tienda .carousel-home .carousel-caption h1 {
+        margin-bottom: 0.4rem;
+        font-size: 1.25rem;
+        line-height: 1.15;
+    }
+
+    .pagina-tienda .carousel-home .carousel-caption p {
+        margin-bottom: 0.5rem;
+        font-size: 0.75rem;
+        line-height: 1.35;
+    }
+
+    .pagina-tienda .carousel-home .carousel-caption .btn {
+        padding: 8px 12px;
+        font-size: 10px;
+    }
+}
+
 /* ---------- Tarjetas de producto ---------- */
 
 .pagina-tienda .tarjeta-producto {

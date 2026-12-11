@@ -186,6 +186,7 @@ export function normalizarCategoria(categoria, indice) {
     return {
         id: origen.id ?? inicial?.id ?? indice + 1,
         nombre,
+        activa: origen.activa !== false,
         descripcion: origen.descripcion ?? inicial?.descripcion ?? "",
         imagen: imagenValida
             ? origen.imagen
@@ -326,14 +327,20 @@ export function migrarProducto(producto, categorias) {
     const atributos = producto.atributos && typeof producto.atributos === "object"
         ? { ...producto.atributos }
         : atributosDesdeEstructuraAntigua(producto, categoria);
+    const stockCritico = Number(producto.stockCritico);
 
     return {
         id: producto.id,
+        codigo: producto.codigo ?? "",
         nombre: producto.nombre ?? "",
         categoriaId: categoria?.id ?? null,
         precio: Number(producto.precio) || 0,
         color: producto.color ?? "",
         descuento: Number(producto.descuento) || 0,
+        stockCritico: Number.isFinite(stockCritico)
+            ? stockCritico
+            : UMBRAL_STOCK_INICIAL,
+        activo: producto.activo !== false,
         tallas,
         atributos,
         descripcion: producto.descripcion ?? "",

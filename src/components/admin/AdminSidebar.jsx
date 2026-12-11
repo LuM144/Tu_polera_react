@@ -1,6 +1,7 @@
 import { NavLink, Link } from "react-router-dom";
 import Icono from "../Iconos";
 import Logo from "../Logo";
+import { useAuth } from "../../auth/useAuth";
 
 const SECCIONES = [
     { ruta: "/admin", texto: "Inicio", icono: "casa", exacta: true },
@@ -15,6 +16,11 @@ const SECCIONES = [
 ];
 
 function AdminSidebar() {
+    const { usuario } = useAuth();
+    const seccionesVisibles = usuario?.rol === "administrador"
+        ? SECCIONES
+        : SECCIONES.filter(seccion => seccion.ruta === "/admin/productos");
+
     return (
         <aside className="col-md-3 col-lg-2 admin-sidebar p-0">
             <div className="admin-sidebar-contenido">
@@ -22,12 +28,14 @@ function AdminSidebar() {
                     <Logo variante="claro" />
 
                     <p className="admin-sidebar-etiqueta">
-                        Panel de administración
+                        {usuario?.rol === "administrador"
+                            ? "Panel de administración"
+                            : "Consulta de productos"}
                     </p>
                 </div>
 
                 <nav className="nav flex-column admin-sidebar-menu">
-                    {SECCIONES.map(seccion => (
+                    {seccionesVisibles.map(seccion => (
                         <NavLink
                             key={seccion.ruta}
                             to={seccion.ruta}

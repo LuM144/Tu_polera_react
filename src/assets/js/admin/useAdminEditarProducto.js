@@ -1,15 +1,19 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-    cargarCategorias,
-    cargarColores,
-    cargarProductos,
-    guardarProductos,
     leerImagenComoDataUrl,
     listarTallas,
-    obtenerCategoria
+    obtenerCategoria,
+    migrarProducto,
+    normalizarCategoria
 } from "../tienda/catalogo";
+import {
+    actualizarProductoAdmin,
+    crearProductoAdmin,
+    listarCategoriasAdmin,
+    obtenerProductoAdmin
+} from "../../../services/adminCatalogoApi";
 
 // Valor inicial de un atributo según su tipo de dato.
 function valorInicialAtributo(atributo) {
@@ -20,7 +24,9 @@ function valorInicialAtributo(atributo) {
 function crearFormulario(producto) {
     if (!producto) {
         return {
+            codigo: "",
             nombre: "",
+            activo: true,
             categoriaId: "",
             precio: "",
             color: "",
@@ -48,7 +54,9 @@ function crearFormulario(producto) {
     });
 
     return {
+        codigo: producto.codigo || "",
         nombre: producto.nombre || "",
+        activo: producto.activo !== false,
         categoriaId: producto.categoriaId !== null && producto.categoriaId !== undefined
             ? String(producto.categoriaId)
             : "",
@@ -66,19 +74,50 @@ function useAdminEditarProducto() {
     const { id } = useParams();
     const navigate = useNavigate();
 
-    const [categorias] = useState(cargarCategorias);
-    const [colores] = useState(cargarColores);
-    const [productos] = useState(() => cargarProductos(categorias));
-
-    const producto = id
-        ? productos.find(actual => actual.id === Number(id))
-        : null;
-
-    const [formulario, setFormulario] = useState(
-        () => crearFormulario(producto)
-    );
-
+    const [categorias, setCategorias] = useState([]);
+    const [producto, setProducto] = useState(null);
+    const [formulario, setFormulario] = useState(() => crearFormulario(null));
     const [error, setError] = useState("");
+    const [cargando, setCargando] = useState(true);
+    const [guardando, setGuardando] = useState(false);
+
+    useEffect(() => {
+        const controlador = new AbortController();
+
+        async function cargarDatos() {
+            setCargando(true);
+            setError("");
+
+            try {
+                const categoriasApi = await listarCategoriasAdmin(controlador.signal);
+                const categoriasNormalizadas = categoriasApi.map(normalizarCategoria);
+                setCategorias(categoriasNormalizadas);
+
+                if (id) {
+                    const productoApi = await obtenerProductoAdmin(id, controlador.signal);
+                    const productoNormalizado = migrarProducto(
+                        productoApi,
+                        categoriasNormalizadas
+                    );
+                    setProducto(productoNormalizado);
+                    setFormulario(crearFormulario(productoNormalizado));
+                } else {
+                    setProducto(null);
+                    setFormulario(crearFormulario(null));
+                }
+            } catch (errorCarga) {
+                if (errorCarga.name !== "AbortError") {
+                    setError(errorCarga.message || "No se pudo cargar el formulario.");
+                    setProducto(null);
+                }
+            } finally {
+                if (!controlador.signal.aborted) setCargando(false);
+            }
+        }
+
+        cargarDatos();
+        return () => controlador.abort();
+    }, [id]);
 
     // Configuración de la categoría elegida: de aquí salen los campos.
     const categoria = obtenerCategoria(categorias, formulario.categoriaId);
@@ -102,11 +141,11 @@ function useAdminEditarProducto() {
     const tallaUnica = categoria?.tallas.length === 1;
 
     function actualizarCampo(evento) {
-        const { name, value } = evento.target;
+        const { name, value, type, checked } = evento.target;
 
         setFormulario(actual => ({
             ...actual,
-            [name]: value
+            [name]: type === "checkbox" ? checked : value
         }));
     }
 
@@ -211,17 +250,15 @@ function useAdminEditarProducto() {
         evento.target.value = "";
     }
 
-    function obtenerNuevoId() {
-        if (productos.length === 0) {
-            return 1;
-        }
-
-        return Math.max(...productos.map(actual => Number(actual.id))) + 1;
-    }
-
     // Revisa el formulario según la configuración de la categoría.
     // Devuelve un mensaje de error o los datos listos para guardar.
     function validarFormulario() {
+        const codigo = formulario.codigo.trim();
+
+        if (codigo.length < 3 || codigo.length > 30) {
+            return { error: "El código debe tener entre 3 y 30 caracteres." };
+        }
+
         const precioIngresado = String(formulario.precio).trim();
         const precio = Number(precioIngresado);
 
@@ -328,7 +365,7 @@ function useAdminEditarProducto() {
         return { precio, descuento, atributos, tallas };
     }
 
-    function guardarProductoFormulario(evento) {
+    async function guardarProductoFormulario(evento) {
         evento.preventDefault();
         setError("");
 
@@ -345,10 +382,12 @@ function useAdminEditarProducto() {
         }
 
         const productoActualizado = {
-            id: producto ? producto.id : obtenerNuevoId(),
+            codigo: formulario.codigo.trim(),
             nombre: formulario.nombre.trim(),
-            categoriaId: categoria.id,
+            categoriaId: Number(categoria.id),
             precio: resultado.precio,
+            stockCritico: producto?.stockCritico ?? 5,
+            activo: Boolean(formulario.activo),
             color: formulario.color,
             descuento: resultado.descuento,
             tallas: resultado.tallas,
@@ -357,28 +396,30 @@ function useAdminEditarProducto() {
             imagen: formulario.imagen
         };
 
-        const productosActualizados = producto
-            ? productos.map(actual =>
-                actual.id === producto.id ? productoActualizado : actual
-            )
-            : [...productos, productoActualizado];
+        setGuardando(true);
 
-        if (!guardarProductos(productosActualizados)) {
-            setError(
-                "No se pudo guardar el producto. La imagen puede ser demasiado grande o el almacenamiento estar lleno."
-            );
-            return;
+        try {
+            if (producto) {
+                await actualizarProductoAdmin(producto.id, productoActualizado);
+            } else {
+                await crearProductoAdmin(productoActualizado);
+            }
+
+            navigate("/admin/productos");
+        } catch (errorGuardar) {
+            setError(errorGuardar.message || "No se pudo guardar el producto.");
+        } finally {
+            setGuardando(false);
         }
-
-        navigate("/admin/productos");
     }
 
     return {
         id,
         producto,
         categorias,
+        cargando,
+        guardando,
         categoria,
-        colores,
         tallasDisponibles,
         tallaUnica,
         formulario,

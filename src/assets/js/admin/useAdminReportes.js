@@ -1,68 +1,139 @@
 
-import { useState } from "react";
-import { obtenerCompras, calcularTotalCompra } from "../tienda/compras";
+import { useEffect, useMemo, useState } from "react";
+import { adaptarPagina, listarBoletasAdmin } from "../../../services/ventasApi";
+import {
+    ESTADO_PAGADA,
+    ESTADO_PENDIENTE,
+    calcularTotalCompra
+} from "../tienda/compras";
+
+const TAMANO_PAGINA = 100;
+const MAXIMO_PAGINAS = 50;
+
+// No existe un endpoint de reportes: se recorren las boletas pagadas
+// (el servidor ya filtra por estado) y se agregan aquí.
+async function cargarBoletasPagadas(signal) {
+    const ordenes = [];
+    let pagina = 0;
+    let totalPaginas = 1;
+    let truncado = false;
+
+    while (pagina < totalPaginas) {
+        if (pagina >= MAXIMO_PAGINAS) {
+            truncado = true;
+            break;
+        }
+
+        const datos = adaptarPagina(
+            await listarBoletasAdmin({
+                estado: ESTADO_PAGADA,
+                page: pagina,
+                size: TAMANO_PAGINA,
+                signal
+            })
+        );
+
+        ordenes.push(...datos.ordenes);
+        totalPaginas = datos.totalPaginas;
+        pagina += 1;
+    }
+
+    return { ordenes, truncado };
+}
+
+async function contarPendientes(signal) {
+    const datos = adaptarPagina(
+        await listarBoletasAdmin({
+            estado: ESTADO_PENDIENTE,
+            page: 0,
+            size: 1,
+            signal
+        })
+    );
+
+    return datos.totalElementos;
+}
 
 function useAdminReportes() {
-    const [boletas] = useState(() => obtenerCompras());
+    const [datos, setDatos] = useState({ pagadas: [], pendientes: 0, truncado: false });
+    const [cargando, setCargando] = useState(true);
+    const [error, setError] = useState("");
 
-    const exitosas = boletas.filter(
-        (boleta) => boleta.estado === "exitosa"
-    );
+    useEffect(() => {
+        const controlador = new AbortController();
+        setCargando(true);
+        setError("");
 
-    const fallidas = boletas.filter(
-        (boleta) => boleta.estado === "fallida"
-    );
+        Promise.all([
+            cargarBoletasPagadas(controlador.signal),
+            contarPendientes(controlador.signal)
+        ])
+            .then(([pagadas, pendientes]) => {
+                setDatos({
+                    pagadas: pagadas.ordenes,
+                    truncado: pagadas.truncado,
+                    pendientes
+                });
+            })
+            .catch(errorCarga => {
+                if (errorCarga.name === "AbortError") return;
+                setError(errorCarga.message || "No se pudieron cargar los reportes.");
+            })
+            .finally(() => {
+                if (!controlador.signal.aborted) setCargando(false);
+            });
 
-    // Solo se contabilizan compras exitosas como ventas.
-    const totalVendido = exitosas.reduce(
-        (total, boleta) => total + calcularTotalCompra(boleta),
-        0
-    );
+        return () => controlador.abort();
+    }, []);
 
-    const unidadesVendidas = exitosas.reduce(
-        (total, boleta) =>
-            total +
-            (boleta.items || []).reduce(
-                (cantidad, item) =>
-                    cantidad + (Number(item.cantidad) || 0),
-                0
-            ),
-        0
-    );
+    const { pagadas, pendientes, truncado } = datos;
 
-    const productosVendidos = {};
+    const resumen = useMemo(() => {
+        // Solo las boletas pagadas se contabilizan como ventas.
+        const totalVendido = pagadas.reduce(
+            (total, boleta) => total + calcularTotalCompra(boleta),
+            0
+        );
 
-    exitosas.forEach((boleta) => {
-        (boleta.items || []).forEach((item) => {
-            const nombre = item.nombre || "Producto sin nombre";
+        let unidadesVendidas = 0;
+        const productos = new Map();
 
-            if (!productosVendidos[nombre]) {
-                productosVendidos[nombre] = {
-                    nombre,
+        pagadas.forEach(boleta => {
+            (boleta.items || []).forEach(item => {
+                const cantidad = Number(item.cantidad) || 0;
+                const clave = item.productoId ?? item.nombre ?? "sin-nombre";
+                const actual = productos.get(clave) || {
+                    clave,
+                    nombre: item.nombre || "Producto sin nombre",
                     cantidad: 0,
                     total: 0
                 };
-            }
 
-            productosVendidos[nombre].cantidad +=
-                Number(item.cantidad) || 0;
-
-            productosVendidos[nombre].total +=
-                (Number(item.precio) || 0) *
-                (Number(item.cantidad) || 0);
+                actual.cantidad += cantidad;
+                actual.total += Number(item.subtotal) || 0;
+                unidadesVendidas += cantidad;
+                productos.set(clave, actual);
+            });
         });
-    });
 
-    const listaProductos = Object.values(productosVendidos).sort(
-        (a, b) => b.cantidad - a.cantidad
-    );
+        return {
+            totalVendido,
+            unidadesVendidas,
+            listaProductos: [...productos.values()].sort(
+                (a, b) => b.cantidad - a.cantidad
+            )
+        };
+    }, [pagadas]);
 
     return {
-        totalVendido,
-        exitosas,
-        fallidas,
-        unidadesVendidas,
-        listaProductos
+        cargando,
+        error,
+        truncado,
+        totalVendido: resumen.totalVendido,
+        pagadas,
+        pendientes,
+        unidadesVendidas: resumen.unidadesVendidas,
+        listaProductos: resumen.listaProductos
     };
 }
 

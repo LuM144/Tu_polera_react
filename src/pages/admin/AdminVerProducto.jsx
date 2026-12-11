@@ -8,12 +8,18 @@ import {
     mostrarValorAtributo,
     obtenerRutaImagen
 } from "../../assets/js/tienda/catalogo";
+import { useAuth } from "../../auth/useAuth";
 
 function AdminVerProducto() {
+    const { usuario } = useAuth();
+    const esAdministrador = usuario?.rol === "administrador";
     const {
         producto,
         categoria,
         tallas,
+        cargando,
+        eliminando,
+        error,
         mostrarModal,
         eliminarProducto,
         abrirModal,
@@ -48,7 +54,15 @@ function AdminVerProducto() {
                             </Link>
                         </div>
 
-                        {!producto ? (
+                        {error && (
+                            <div className="alert alert-danger" role="alert">
+                                {error}
+                            </div>
+                        )}
+
+                        {cargando ? (
+                            <p role="status">Cargando producto del servidor...</p>
+                        ) : !producto ? (
                             <div className="card">
                                 <div className="card-body">
                                     <h2>Producto no encontrado</h2>
@@ -184,20 +198,24 @@ function AdminVerProducto() {
 
                                             <hr />
 
-                                            <Link
-                                                to={`/admin/productos/editar/${producto.id}`}
-                                                className="btn btn-primary"
-                                            >
-                                                Editar producto
-                                            </Link>
+                                            {esAdministrador && (
+                                                <>
+                                                    <Link
+                                                        to={`/admin/productos/editar/${producto.id}`}
+                                                        className="btn btn-primary"
+                                                    >
+                                                        Editar producto
+                                                    </Link>
 
-                                            <button
-                                                type="button"
-                                                className="btn btn-danger ms-2"
-                                                onClick={abrirModal}
-                                            >
-                                                Eliminar producto
-                                            </button>
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-danger ms-2"
+                                                        onClick={abrirModal}
+                                                    >
+                                                        Eliminar producto
+                                                    </button>
+                                                </>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
@@ -208,7 +226,7 @@ function AdminVerProducto() {
                 </div>
             </div>
 
-            {mostrarModal && producto && (
+            {esAdministrador && mostrarModal && producto && (
                 <>
                     <div
                         className="modal fade show d-block"
@@ -263,8 +281,9 @@ function AdminVerProducto() {
                                         type="button"
                                         className="btn btn-danger"
                                         onClick={eliminarProducto}
+                                        disabled={eliminando}
                                     >
-                                        Eliminar
+                                        {eliminando ? "Desactivando..." : "Eliminar"}
                                     </button>
                                 </div>
 

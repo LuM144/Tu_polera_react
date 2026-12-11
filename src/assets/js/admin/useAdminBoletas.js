@@ -1,37 +1,87 @@
 
-import { useState } from "react";
-import { obtenerCompras, calcularTotalCompra } from "../tienda/compras";
+import { useEffect, useState } from "react";
+import { adaptarPagina, listarBoletasAdmin } from "../../../services/ventasApi";
+import {
+    calcularTotalCompra,
+    esOrdenPagada,
+    esOrdenPendiente
+} from "../tienda/compras";
+
+const TAMANO_PAGINA = 20;
+const ESPERA_BUSQUEDA_MS = 350;
+
+const RESULTADO_VACIO = {
+    ordenes: [],
+    pagina: 0,
+    totalPaginas: 0,
+    totalElementos: 0
+};
 
 function calcularTotal(boleta) {
     return calcularTotalCompra(boleta);
 }
 
+// Filtros y paginación se resuelven en el servidor (GET /api/v1/boletas).
 function useAdminBoletas() {
     const [busqueda, setBusqueda] = useState("");
-    const [estado, setEstado] = useState("todas");
-    const [boletas] = useState(() => obtenerCompras());
+    const [busquedaAplicada, setBusquedaAplicada] = useState("");
+    const [estado, setEstadoFiltro] = useState("todas");
+    const [pagina, setPagina] = useState(0);
+    const [resultado, setResultado] = useState(RESULTADO_VACIO);
+    const [cargando, setCargando] = useState(true);
+    const [error, setError] = useState("");
 
-    const textoBusqueda = busqueda.toLowerCase().trim();
+    // Evita una petición por cada tecla escrita.
+    useEffect(() => {
+        const temporizador = setTimeout(() => {
+            setBusquedaAplicada(busqueda.trim());
+            setPagina(0);
+        }, ESPERA_BUSQUEDA_MS);
 
-    const boletasFiltradas = boletas.filter((boleta) => {
-        const coincideBusqueda =
-            (boleta.numero || "").toLowerCase().includes(textoBusqueda) ||
-            (boleta.comprador || "").toLowerCase().includes(textoBusqueda) ||
-            (boleta.rut || "").toLowerCase().includes(textoBusqueda);
+        return () => clearTimeout(temporizador);
+    }, [busqueda]);
 
-        const coincideEstado =
-            estado === "todas" || boleta.estado === estado;
+    useEffect(() => {
+        const controlador = new AbortController();
+        setCargando(true);
+        setError("");
 
-        return coincideBusqueda && coincideEstado;
-    });
+        listarBoletasAdmin({
+            busqueda: busquedaAplicada,
+            estado,
+            page: pagina,
+            size: TAMANO_PAGINA,
+            signal: controlador.signal
+        })
+            .then(datos => setResultado(adaptarPagina(datos)))
+            .catch(errorCarga => {
+                if (errorCarga.name === "AbortError") return;
+                setResultado(RESULTADO_VACIO);
+                setError(errorCarga.message || "No se pudo consultar el historial de boletas.");
+            })
+            .finally(() => {
+                if (!controlador.signal.aborted) setCargando(false);
+            });
 
-    const totalExitosas = boletas.filter(
-        (boleta) => boleta.estado === "exitosa"
-    ).length;
+        return () => controlador.abort();
+    }, [busquedaAplicada, estado, pagina]);
 
-    const totalFallidas = boletas.filter(
-        (boleta) => boleta.estado === "fallida"
-    ).length;
+    function setEstado(nuevoEstado) {
+        setEstadoFiltro(nuevoEstado);
+        setPagina(0);
+    }
+
+    function irAPagina(numero) {
+        const maxima = Math.max(0, resultado.totalPaginas - 1);
+        setPagina(Math.min(Math.max(0, numero), maxima));
+    }
+
+    const boletas = resultado.ordenes;
+
+    // Solo cuentan las boletas de la página visible: el backend no entrega
+    // conteos por estado.
+    const pagadasEnPagina = boletas.filter(esOrdenPagada).length;
+    const pendientesEnPagina = boletas.filter(esOrdenPendiente).length;
 
     return {
         busqueda,
@@ -39,9 +89,14 @@ function useAdminBoletas() {
         estado,
         setEstado,
         boletas,
-        boletasFiltradas,
-        totalExitosas,
-        totalFallidas,
+        totalElementos: resultado.totalElementos,
+        pagina,
+        totalPaginas: resultado.totalPaginas,
+        irAPagina,
+        cargando,
+        error,
+        pagadasEnPagina,
+        pendientesEnPagina,
         calcularTotal
     };
 }

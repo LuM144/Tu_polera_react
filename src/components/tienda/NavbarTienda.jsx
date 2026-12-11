@@ -1,5 +1,5 @@
 import { Link, NavLink } from "react-router-dom";
-import useIndex from "../../assets/js/tienda/useIndex";
+import { useAuth } from "../../auth/useAuth";
 import Icono from "../Iconos";
 import Logo from "../Logo";
 
@@ -12,7 +12,7 @@ const ENLACES = [
 ];
 
 function NavbarTienda() {
-    const { usuarioActual } = useIndex();
+    const { usuario } = useAuth();
 
     return (
         <header className="cabecera-tienda">
@@ -62,11 +62,11 @@ function NavbarTienda() {
                             </Link>
 
                             <Link
-                                to={usuarioActual ? "/usuario" : "/registro"}
+                                to={usuario ? "/usuario" : "/registro"}
                                 className="btn btn-dark"
                             >
                                 <Icono nombre="usuario" tamano={18} />
-                                {usuarioActual ? "Mi cuenta" : "Registro"}
+                                {usuario ? "Mi cuenta" : "Registro"}
                             </Link>
                         </div>
                     </div>

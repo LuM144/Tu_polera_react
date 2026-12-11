@@ -10,11 +10,8 @@ function AdminProductosCriticos() {
         criticos,
         agotados,
         stockBajo,
-        umbral,
-        umbralTexto,
-        setUmbralTexto,
-        guardarUmbral,
-        mensaje
+        cargando,
+        error
     } = useAdminProductosCriticos();
 
     return (
@@ -35,9 +32,9 @@ function AdminProductosCriticos() {
                             reposición.
                         </p>
 
-                        {mensaje && (
-                            <div className="alert alert-info" role="status">
-                                {mensaje}
+                        {error && (
+                            <div className="alert alert-danger" role="alert">
+                                {error}
                             </div>
                         )}
 
@@ -65,44 +62,23 @@ function AdminProductosCriticos() {
                             </div>
 
                             <div className="col-12 col-md-4">
-                                <form
-                                    className="admin-resumen admin-resumen-formulario"
-                                    onSubmit={guardarUmbral}
-                                >
-                                    <label htmlFor="umbralStock">
-                                        Umbral de stock bajo
-                                    </label>
-
-                                    <div className="input-group">
-                                        <input
-                                            id="umbralStock"
-                                            type="number"
-                                            min="1"
-                                            step="1"
-                                            className="form-control"
-                                            value={umbralTexto}
-                                            onChange={evento =>
-                                                setUmbralTexto(evento.target.value)
-                                            }
-                                        />
-
-                                        <button
-                                            type="submit"
-                                            className="btn btn-dark"
-                                        >
-                                            Guardar
-                                        </button>
-                                    </div>
-                                </form>
+                                <div className="admin-resumen admin-resumen-formulario">
+                                    <strong>Por producto</strong>
+                                    <span>El umbral se define en cada ficha.</span>
+                                </div>
                             </div>
                         </div>
 
                         <div className="admin-tarjeta">
                             <h2 className="admin-tarjeta-titulo">
-                                Tallas con {umbral} unidad(es) o menos
+                                Tallas críticas según el stock configurado
                             </h2>
 
-                            {criticos.length === 0 ? (
+                            {cargando ? (
+                                <p role="status">Consultando stock crítico...</p>
+                            ) : error ? (
+                                <p className="text-muted mb-0">No se pudo consultar el stock.</p>
+                            ) : criticos.length === 0 ? (
                                 <p className="text-muted mb-0">
                                     No hay productos con stock crítico.
                                 </p>

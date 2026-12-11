@@ -2,6 +2,11 @@
 import { Link } from "react-router-dom";
 import AdminSidebar from "../../components/admin/AdminSidebar";
 import useAdminBoletas from "../../assets/js/admin/useAdminBoletas";
+import {
+    ESTADOS_FILTRO,
+    describirEstadoOrden,
+    formatearFecha
+} from "../../assets/js/tienda/compras";
 
 function AdminBoletas() {
     const {
@@ -10,9 +15,14 @@ function AdminBoletas() {
         estado,
         setEstado,
         boletas,
-        boletasFiltradas,
-        totalExitosas,
-        totalFallidas,
+        totalElementos,
+        pagina,
+        totalPaginas,
+        irAPagina,
+        cargando,
+        error,
+        pagadasEnPagina,
+        pendientesEnPagina,
         calcularTotal
     } = useAdminBoletas();
 
@@ -26,9 +36,15 @@ function AdminBoletas() {
                         <div className="mb-4">
                             <h1 className="fw-bold">Boletas</h1>
                             <p className="text-muted">
-                                Consulta las compras y revisa sus comprobantes.
+                                Consulta las órdenes y revisa sus comprobantes.
                             </p>
                         </div>
+
+                        {error && (
+                            <div className="alert alert-danger" role="alert">
+                                {error}
+                            </div>
+                        )}
 
                         <div className="row g-3 mb-4">
                             <div className="col-md-4">
@@ -38,8 +54,11 @@ function AdminBoletas() {
                                             Total de boletas
                                         </p>
                                         <h3 className="fw-bold">
-                                            {boletas.length}
+                                            {cargando && boletas.length === 0 ? "—" : totalElementos}
                                         </h3>
+                                        <small className="text-muted">
+                                            Según los filtros aplicados
+                                        </small>
                                     </div>
                                 </div>
                             </div>
@@ -48,11 +67,14 @@ function AdminBoletas() {
                                 <div className="card border-0 shadow-sm h-100">
                                     <div className="card-body">
                                         <p className="text-muted mb-1">
-                                            Compras exitosas
+                                            Pagadas
                                         </p>
                                         <h3 className="fw-bold text-success">
-                                            {totalExitosas}
+                                            {cargando && boletas.length === 0 ? "—" : pagadasEnPagina}
                                         </h3>
+                                        <small className="text-muted">
+                                            En esta página
+                                        </small>
                                     </div>
                                 </div>
                             </div>
@@ -61,11 +83,14 @@ function AdminBoletas() {
                                 <div className="card border-0 shadow-sm h-100">
                                     <div className="card-body">
                                         <p className="text-muted mb-1">
-                                            Compras fallidas
+                                            Pendientes de pago
                                         </p>
-                                        <h3 className="fw-bold text-danger">
-                                            {totalFallidas}
+                                        <h3 className="fw-bold text-warning">
+                                            {cargando && boletas.length === 0 ? "—" : pendientesEnPagina}
                                         </h3>
+                                        <small className="text-muted">
+                                            En esta página
+                                        </small>
                                     </div>
                                 </div>
                             </div>
@@ -86,7 +111,7 @@ function AdminBoletas() {
                                             id="buscarBoleta"
                                             type="text"
                                             className="form-control"
-                                            placeholder="Número, comprador o RUT..."
+                                            placeholder="Número, RUN o correo..."
                                             value={busqueda}
                                             onChange={(evento) =>
                                                 setBusqueda(evento.target.value)
@@ -99,7 +124,7 @@ function AdminBoletas() {
                                             htmlFor="filtroEstado"
                                             className="form-label"
                                         >
-                                            Estado de compra
+                                            Estado de la orden
                                         </label>
 
                                         <select
@@ -113,12 +138,14 @@ function AdminBoletas() {
                                             <option value="todas">
                                                 Todos los estados
                                             </option>
-                                            <option value="exitosa">
-                                                Exitosa
-                                            </option>
-                                            <option value="fallida">
-                                                Fallida
-                                            </option>
+                                            {ESTADOS_FILTRO.map((opcion) => (
+                                                <option
+                                                    key={opcion.valor}
+                                                    value={opcion.valor}
+                                                >
+                                                    {opcion.texto}
+                                                </option>
+                                            ))}
                                         </select>
                                     </div>
                                 </div>
@@ -137,64 +164,62 @@ function AdminBoletas() {
                                         </thead>
 
                                         <tbody>
-                                            {boletasFiltradas.map((boleta) => (
-                                                <tr key={boleta.id}>
-                                                    <td>{boleta.numero}</td>
+                                            {boletas.map((boleta) => {
+                                                const infoEstado = describirEstadoOrden(boleta);
 
-                                                    <td>
-                                                        {new Date(
-                                                            boleta.fecha + "T12:00:00"
-                                                        ).toLocaleDateString("es-CL")}
-                                                    </td>
+                                                return (
+                                                    <tr key={boleta.id}>
+                                                        <td>{boleta.numero}</td>
 
-                                                    <td>
-                                                        <div className="fw-semibold">
-                                                            {boleta.comprador}
-                                                        </div>
-                                                        <small className="text-muted">
-                                                            {boleta.rut}
-                                                        </small>
-                                                    </td>
+                                                        <td>{formatearFecha(boleta.fecha)}</td>
 
-                                                    <td>
-                                                        <span
-                                                            className={`badge ${
-                                                                boleta.estado === "exitosa"
-                                                                    ? "text-bg-success"
-                                                                    : "text-bg-danger"
-                                                            }`}
-                                                        >
-                                                            {boleta.estado === "exitosa"
-                                                                ? "Exitosa"
-                                                                : "Fallida"}
-                                                        </span>
-                                                    </td>
+                                                        <td>
+                                                            <div className="fw-semibold">
+                                                                {boleta.comprador || "—"}
+                                                            </div>
+                                                            <small className="text-muted">
+                                                                {boleta.rut}
+                                                            </small>
+                                                        </td>
 
-                                                    <td className="fw-semibold">
-                                                        $
-                                                        {calcularTotal(
-                                                            boleta
-                                                        ).toLocaleString("es-CL")}
-                                                    </td>
+                                                        <td>
+                                                            <span
+                                                                className={`badge text-bg-${infoEstado.bootstrap}`}
+                                                            >
+                                                                {infoEstado.texto}
+                                                            </span>
+                                                        </td>
 
-                                                    <td>
-                                                        <Link
-                                                            to={`/admin/boletas/ver/${boleta.id}`}
-                                                            className="btn btn-outline-primary btn-sm"
-                                                        >
-                                                            Ver boleta
-                                                        </Link>
-                                                    </td>
-                                                </tr>
-                                            ))}
+                                                        <td className="fw-semibold">
+                                                            $
+                                                            {calcularTotal(
+                                                                boleta
+                                                            ).toLocaleString("es-CL")}
+                                                        </td>
 
-                                            {boletasFiltradas.length === 0 && (
+                                                        <td>
+                                                            <Link
+                                                                to={`/admin/boletas/ver/${boleta.id}`}
+                                                                className="btn btn-outline-primary btn-sm"
+                                                            >
+                                                                Ver boleta
+                                                            </Link>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+
+                                            {boletas.length === 0 && (
                                                 <tr>
                                                     <td
                                                         colSpan="6"
                                                         className="text-center py-4 text-muted"
                                                     >
-                                                        No se encontraron boletas.
+                                                        {cargando
+                                                            ? "Consultando boletas..."
+                                                            : error
+                                                                ? "No se pudo cargar el historial."
+                                                                : "No se encontraron boletas."}
                                                     </td>
                                                 </tr>
                                             )}
@@ -202,10 +227,32 @@ function AdminBoletas() {
                                     </table>
                                 </div>
 
-                                <p className="text-muted small mb-0">
-                                    Mostrando {boletasFiltradas.length} de{" "}
-                                    {boletas.length} boletas.
-                                </p>
+                                <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                    <p className="text-muted small mb-0" role="status">
+                                        Mostrando {boletas.length} de {totalElementos} boletas
+                                        {" "}· Página {pagina + 1} de {Math.max(totalPaginas, 1)}
+                                    </p>
+
+                                    <div className="btn-group" role="group" aria-label="Paginación">
+                                        <button
+                                            type="button"
+                                            className="btn btn-outline-secondary btn-sm"
+                                            disabled={cargando || pagina <= 0}
+                                            onClick={() => irAPagina(pagina - 1)}
+                                        >
+                                            Anterior
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            className="btn btn-outline-secondary btn-sm"
+                                            disabled={cargando || pagina + 1 >= totalPaginas}
+                                            onClick={() => irAPagina(pagina + 1)}
+                                        >
+                                            Siguiente
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </main>

@@ -23,7 +23,7 @@ function Productos() {
         agregarAlCarrito
     } = useProductos();
 
-    const [parametros] = useSearchParams();
+    const [parametros, setParametros] = useSearchParams();
 
     const categoriaUrl = parametros.get("categoria") || "todos";
 
@@ -37,7 +37,10 @@ function Productos() {
     }
 
     const [filtroColor, setFiltroColor] = useState("todos");
-    const [filtroDescuento, setFiltroDescuento] = useState("todos");
+    const descuentoUrl = parametros.get("descuento");
+    const filtroDescuento = ["0", "25", "50", "90"].includes(descuentoUrl)
+        ? descuentoUrl
+        : "todos";
 
     const [productoSeleccionado, setProductoSeleccionado] = useState(null);
 
@@ -108,7 +111,10 @@ function Productos() {
     function limpiarFiltros() {
         setFiltroTipo("todos");
         setFiltroColor("todos");
-        setFiltroDescuento("todos");
+        const nuevosParametros = new URLSearchParams(parametros);
+        nuevosParametros.delete("categoria");
+        nuevosParametros.delete("descuento");
+        setParametros(nuevosParametros, { replace: true });
     }
 
     return (
@@ -220,9 +226,15 @@ function Productos() {
                                 id="filtroDescuento"
                                 className="form-select"
                                 value={filtroDescuento}
-                                onChange={(evento) =>
-                                    setFiltroDescuento(evento.target.value)
-                                }
+                                onChange={evento => {
+                                    const nuevosParametros = new URLSearchParams(parametros);
+                                    if (evento.target.value === "todos") {
+                                        nuevosParametros.delete("descuento");
+                                    } else {
+                                        nuevosParametros.set("descuento", evento.target.value);
+                                    }
+                                    setParametros(nuevosParametros, { replace: true });
+                                }}
                                 disabled={cargando || Boolean(error)}
                             >
                                 <option value="todos">

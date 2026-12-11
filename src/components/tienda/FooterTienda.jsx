@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
-import useIndex from "../../assets/js/tienda/useIndex";
 import Logo from "../Logo";
+import { useAuth } from "../../auth/useAuth";
 
 function FooterTienda() {
-    const { usuarioActual } = useIndex();
+    const { usuario } = useAuth();
 
     return (
         <footer className="pie-tienda">
@@ -37,12 +37,12 @@ function FooterTienda() {
 
                         <ul className="list-unstyled">
                             <li>
-                                <Link to={usuarioActual ? "/usuario" : "/registro"}>
-                                    {usuarioActual ? "Mi cuenta" : "Registrarse"}
+                                <Link to={usuario ? "/usuario" : "/registro"}>
+                                    {usuario ? "Mi cuenta" : "Registrarse"}
                                 </Link>
                             </li>
 
-                            {usuarioActual && (
+                            {usuario && (
                                 <li>
                                     <Link to="/usuario/compras">Mis compras</Link>
                                 </li>

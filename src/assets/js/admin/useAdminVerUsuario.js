@@ -1,28 +1,39 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-
-function cargarUsuario(id) {
-    const usuariosGuardados = localStorage.getItem("usuarios");
-
-    const usuarios = usuariosGuardados
-        ? JSON.parse(usuariosGuardados)
-        : [];
-
-    return usuarios.find(function (usuario) {
-        return usuario.id === Number(id);
-    }) || null;
-}
+import {
+    adaptarUsuarioAdmin,
+    desactivarUsuarioAdmin,
+    obtenerUsuarioAdmin
+} from "../../../services/adminUsuariosApi";
 
 function useAdminVerUsuario() {
     const { id } = useParams();
     const navigate = useNavigate();
 
-    const [usuario] = useState(function () {
-        return cargarUsuario(id);
-    });
-
+    const [usuario, setUsuario] = useState(null);
     const [mostrarModal, setMostrarModal] = useState(false);
+    const [idCargado, setIdCargado] = useState(null);
+    const cargando = idCargado !== id;
+    const [eliminando, setEliminando] = useState(false);
+    const [error, setError] = useState("");
+
+    useEffect(() => {
+        const controlador = new AbortController();
+
+        obtenerUsuarioAdmin(id, controlador.signal)
+            .then(datos => setUsuario(adaptarUsuarioAdmin(datos)))
+            .catch(errorCarga => {
+                if (errorCarga.name !== "AbortError") {
+                    setError(errorCarga.message || "No se pudo cargar el usuario.");
+                }
+            })
+            .finally(() => {
+                if (!controlador.signal.aborted) setIdCargado(id);
+            });
+
+        return () => controlador.abort();
+    }, [id]);
 
     function abrirModal() {
         setMostrarModal(true);
@@ -32,38 +43,25 @@ function useAdminVerUsuario() {
         setMostrarModal(false);
     }
 
-    function eliminarUsuario() {
-        const usuariosGuardados = localStorage.getItem("usuarios");
+    async function eliminarUsuario() {
+        setEliminando(true);
 
-        const usuarios = usuariosGuardados
-            ? JSON.parse(usuariosGuardados)
-            : [];
-
-        const usuariosActualizados = usuarios.filter(function (usuarioActual) {
-            return usuarioActual.id !== Number(id);
-        });
-
-        localStorage.setItem(
-            "usuarios",
-            JSON.stringify(usuariosActualizados)
-        );
-
-        // Eliminar la sesión si pertenece al usuario eliminado.
-        const sesionGuardada = localStorage.getItem("usuarioActual");
-
-        if (sesionGuardada) {
-            const usuarioActual = JSON.parse(sesionGuardada);
-
-            if (usuarioActual.id === Number(id)) {
-                localStorage.removeItem("usuarioActual");
-            }
+        try {
+            await desactivarUsuarioAdmin(id);
+            navigate("/admin/usuarios");
+        } catch (errorEliminar) {
+            setError(errorEliminar.message || "No se pudo desactivar el usuario.");
+            setMostrarModal(false);
+        } finally {
+            setEliminando(false);
         }
-
-        navigate("/admin/usuarios");
     }
 
     return {
         usuario,
+        cargando,
+        eliminando,
+        error,
         mostrarModal,
         abrirModal,
         cerrarModal,

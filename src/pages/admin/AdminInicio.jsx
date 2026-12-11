@@ -2,10 +2,10 @@ import { Link } from "react-router-dom";
 import AdminSidebar from "../../components/admin/AdminSidebar";
 import Icono from "../../components/Iconos";
 import Logo from "../../components/Logo";
-import useAdminInicio from "../../assets/js/admin/useAdminInicio";
+import useAdminInicio from "../../assets/js/admin/useAdminInicioApi";
 
 function AdminInicio() {
-    const { estadisticas, accesos } = useAdminInicio();
+    const { estadisticas, accesos, cargando, error } = useAdminInicio();
 
     return (
         <div className="pagina-admin">
@@ -23,8 +23,8 @@ function AdminInicio() {
                                 <h1>Panel de administración</h1>
 
                                 <p>
-                                    Gestiona el catálogo, el stock, los pedidos y los
-                                    despachos de Tu Polera.
+                                    Gestiona el catálogo, el stock, los usuarios, el
+                                    despacho y las ventas de Tu Polera.
                                 </p>
                             </div>
 
@@ -43,6 +43,16 @@ function AdminInicio() {
                                 Consulta rápidamente el estado de tu tienda.
                             </p>
                         </div>
+
+                        {error && (
+                            <div className="alert alert-danger" role="alert">
+                                {error}
+                            </div>
+                        )}
+
+                        {cargando && (
+                            <p role="status">Consultando resumen en los servicios...</p>
+                        )}
 
                         <div className="row g-3 mb-5">
                             {estadisticas.map((estadistica) => (

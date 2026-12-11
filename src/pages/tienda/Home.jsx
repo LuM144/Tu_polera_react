@@ -8,6 +8,9 @@ function Home() {
         const {
         productosDestacados,
         categorias,
+        cargando,
+        error,
+        errorDestacados,
         bannersIniciales,
         noticiasIniciales,
         obtenerPrecioFinal,
@@ -138,7 +141,9 @@ function Home() {
 
                 {categorias.length === 0 ? (
                     <p className="text-center text-muted">
-                        No hay categorías disponibles.
+                        {cargando
+                            ? "Cargando categorías..."
+                            : error || "No hay categorías disponibles."}
                     </p>
                 ) : (
                     <div
@@ -241,14 +246,14 @@ function Home() {
                     className="encabezado-tienda text-center"
                     data-anim="encabezado"
                 >
-                    <span className="etiqueta">Selección especial</span>
+                    <span className="etiqueta">Selección de la tienda</span>
 
                     <h2 className="titulo-seccion">
                         Productos destacados
                     </h2>
 
                     <p className="subtitulo-seccion">
-                        Conoce algunos de nuestros productos favoritos.
+                        Los productos que elegimos para ti.
                     </p>
                 </div>
 
@@ -262,10 +267,16 @@ function Home() {
                         {productosDestacados.length === 0 ? (
                             <div className="carousel-item active">
                                 <div className="text-center py-5">
-                                    <h4>No hay productos disponibles</h4>
+                                    <h4>
+                                        {cargando
+                                            ? "Cargando productos..."
+                                            : error || errorDestacados
+                                                ? "No se pudieron cargar los productos destacados"
+                                                : "No hay productos destacados"}
+                                    </h4>
 
                                     <p className="text-muted">
-                                        Actualmente no existen productos destacados.
+                                        {error || errorDestacados || "Actualmente no hay productos destacados."}
                                     </p>
                                 </div>
                             </div>

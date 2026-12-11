@@ -4,13 +4,7 @@ import NavbarTienda from "../../components/tienda/NavbarTienda";
 import FooterTienda from "../../components/tienda/FooterTienda";
 import Icono from "../../components/Iconos";
 import EditorTiptap from "../../components/EditorTipTap";
-import DOMPurify from "dompurify";
-
-
-import {
-    guardarJSON,
-    leerJSON
-} from "../../assets/js/tienda/catalogo";
+import { enviarMensajeContacto } from "../../services/contactoApi";
 
 import "../../assets/styles/Contacto.css";
 
@@ -19,10 +13,9 @@ const formatoCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Obtener texto plano para validar el mensaje
 function obtenerTextoPlano(html) {
-    return html
-        .replace(/<[^>]*>/g, " ")
-        .replace(/&nbsp;/g, " ")
-        .trim();
+    return new DOMParser()
+        .parseFromString(html, "text/html")
+        .body.textContent.replace(/\s+/g, " ").trim();
 }
 
 function validarFormulario(datos) {
@@ -44,11 +37,10 @@ function validarFormulario(datos) {
         errores.correo = "Ingresa un correo válido.";
     }
 
-    if (
-        datos.telefono.trim() &&
-        !/^\d{9}$/.test(datos.telefono.trim())
-    ) {
-        errores.telefono = "Ingresa un teléfono de 9 dígitos.";
+    if (!datos.telefono.trim()) {
+        errores.telefono = "El teléfono es obligatorio.";
+    } else if (!/^[+0-9() .-]{7,20}$/.test(datos.telefono.trim())) {
+        errores.telefono = "Usa entre 7 y 20 caracteres: números y + ( ) . -";
     }
 
     const mensajePlano = obtenerTextoPlano(datos.mensaje);
@@ -59,6 +51,8 @@ function validarFormulario(datos) {
 
     return errores;
 }
+
+const SIN_ENVIO = { texto: "", exito: false };
 
 const formularioVacio = {
     nombre: "",
@@ -72,7 +66,8 @@ function Contacto() {
 
     const [datos, setDatos] = useState(formularioVacio);
     const [errores, setErrores] = useState({});
-    const [enviado, setEnviado] = useState(false);
+    const [envio, setEnvio] = useState(SIN_ENVIO);
+    const [enviando, setEnviando] = useState(false);
 
     function manejarCambio(evento) {
         const { name, value } = evento.target;
@@ -87,7 +82,7 @@ function Contacto() {
             [name]: ""
         }));
 
-        setEnviado(false);
+        setEnvio(SIN_ENVIO);
     }
 
     function manejarCambioMensaje(contenido) {
@@ -101,10 +96,10 @@ function Contacto() {
             mensaje: ""
         }));
 
-        setEnviado(false);
+        setEnvio(SIN_ENVIO);
     }
 
-    function manejarEnvio(evento) {
+    async function manejarEnvio(evento) {
         evento.preventDefault();
 
         const nuevosErrores = validarFormulario(datos);
@@ -112,40 +107,44 @@ function Contacto() {
         setErrores(nuevosErrores);
 
         if (Object.keys(nuevosErrores).length > 0) {
-            setEnviado(false);
             return;
         }
 
-    // Sanitizar el contenido HTML del mensaje
-    const mensajeSeguro = DOMPurify.sanitize(datos.mensaje, {
-        ALLOWED_TAGS: [
-            "p",
-            "br",
-            "strong",
-            "b",
-            "em",
-            "i",
-            "h2",
-            "ul",
-            "ol",
-            "li"
-        ],
-        ALLOWED_ATTR: []
-    });
+        const mensaje = obtenerTextoPlano(datos.mensaje);
+        setEnviando(true);
+        setEnvio(SIN_ENVIO);
 
-    const mensajes = leerJSON("mensajesContacto", []);
-
-        guardarJSON("mensajesContacto", [
-            ...mensajes,
-            {
+        try {
+            const respuesta = await enviarMensajeContacto({
                 ...datos,
-                mensaje: mensajeSeguro,
-                fecha: new Date().toISOString()
-            }
-        ]);
+                telefono: datos.telefono.trim(),
+                correo: datos.correo.trim().toLowerCase(),
+                mensaje,
+            });
 
-        setDatos(formularioVacio);
-        setEnviado(true);
+            // Solo se confirma el envío si el servidor respondió 202 Accepted.
+            if (respuesta.aceptado) {
+                setEnvio({
+                    exito: true,
+                    texto: respuesta.id
+                        ? `Mensaje recibido (referencia ${respuesta.id}). Te responderemos a tu correo.`
+                        : "Mensaje recibido. Te responderemos a tu correo."
+                });
+                setDatos(formularioVacio);
+            } else {
+                setEnvio({
+                    exito: false,
+                    texto: "No pudimos confirmar la recepción de tu mensaje. Inténtalo nuevamente."
+                });
+            }
+        } catch (error) {
+            setEnvio({
+                exito: false,
+                texto: error.message || "No se pudo enviar el mensaje. Inténtalo nuevamente."
+            });
+        } finally {
+            setEnviando(false);
+        }
     }
 
     function campo(nombre, etiqueta, tipo = "text") {
@@ -273,13 +272,12 @@ function Contacto() {
 
                                 <h2>Envíanos un mensaje</h2>
 
-                                {enviado && (
+                                {envio.texto && (
                                     <div
-                                        className="alert alert-success"
-                                        role="status"
+                                        className={`alert ${envio.exito ? "alert-success" : "alert-danger"}`}
+                                        role={envio.exito ? "status" : "alert"}
                                     >
-                                        Tu mensaje quedó registrado.
-                                        En esta versión no se envían correos reales.
+                                        {envio.texto}
                                     </div>
                                 )}
 
@@ -297,7 +295,7 @@ function Contacto() {
 
                                     {campo(
                                         "telefono",
-                                        "Teléfono (opcional)",
+                                        "Teléfono",
                                         "tel"
                                     )}
 
@@ -325,8 +323,9 @@ function Contacto() {
                                         <button
                                             type="submit"
                                             className="btn btn-tienda"
+                                            disabled={enviando}
                                         >
-                                            Enviar mensaje
+                                            {enviando ? "Enviando..." : "Enviar mensaje"}
                                         </button>
 
                                     </div>

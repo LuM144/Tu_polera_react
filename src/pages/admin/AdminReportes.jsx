@@ -4,12 +4,17 @@ import useAdminReportes from "../../assets/js/admin/useAdminReportes";
 
 function AdminReportes() {
     const {
+        cargando,
+        error,
+        truncado,
         totalVendido,
-        exitosas,
-        fallidas,
+        pagadas,
+        pendientes,
         unidadesVendidas,
         listaProductos
     } = useAdminReportes();
+
+    const sinDatos = cargando || Boolean(error);
 
     return (
         <div className="pagina-admin">
@@ -26,6 +31,19 @@ function AdminReportes() {
                             </p>
                         </div>
 
+                        {error && (
+                            <div className="alert alert-danger" role="alert">
+                                {error}
+                            </div>
+                        )}
+
+                        {truncado && !error && (
+                            <div className="alert alert-warning" role="status">
+                                Hay demasiadas boletas pagadas para procesarlas todas aquí.
+                                Los totales son parciales.
+                            </div>
+                        )}
+
                         <div className="row g-3 mb-4">
                             <div className="col-md-6 col-xl-3">
                                 <div className="card border-0 shadow-sm h-100">
@@ -35,7 +53,9 @@ function AdminReportes() {
                                         </p>
 
                                         <h3 className="fw-bold">
-                                            ${totalVendido.toLocaleString("es-CL")}
+                                            {sinDatos
+                                                ? "—"
+                                                : `$${totalVendido.toLocaleString("es-CL")}`}
                                         </h3>
                                     </div>
                                 </div>
@@ -45,11 +65,11 @@ function AdminReportes() {
                                 <div className="card border-0 shadow-sm h-100">
                                     <div className="card-body">
                                         <p className="text-muted mb-1">
-                                            Compras exitosas
+                                            Compras pagadas
                                         </p>
 
                                         <h3 className="fw-bold text-success">
-                                            {exitosas.length}
+                                            {sinDatos ? "—" : pagadas.length}
                                         </h3>
                                     </div>
                                 </div>
@@ -59,11 +79,11 @@ function AdminReportes() {
                                 <div className="card border-0 shadow-sm h-100">
                                     <div className="card-body">
                                         <p className="text-muted mb-1">
-                                            Compras fallidas
+                                            Pendientes de pago
                                         </p>
 
-                                        <h3 className="fw-bold text-danger">
-                                            {fallidas.length}
+                                        <h3 className="fw-bold text-warning">
+                                            {sinDatos ? "—" : pendientes}
                                         </h3>
                                     </div>
                                 </div>
@@ -77,7 +97,7 @@ function AdminReportes() {
                                         </p>
 
                                         <h3 className="fw-bold">
-                                            {unidadesVendidas}
+                                            {sinDatos ? "—" : unidadesVendidas}
                                         </h3>
                                     </div>
                                 </div>
@@ -102,7 +122,7 @@ function AdminReportes() {
 
                                         <tbody>
                                             {listaProductos.map((producto) => (
-                                                <tr key={producto.nombre}>
+                                                <tr key={producto.clave}>
                                                     <td>{producto.nombre}</td>
 
                                                     <td>{producto.cantidad}</td>
@@ -119,7 +139,11 @@ function AdminReportes() {
                                                         colSpan="3"
                                                         className="text-center text-muted py-4"
                                                     >
-                                                        Todavía no hay ventas exitosas.
+                                                        {cargando
+                                                            ? "Calculando reporte..."
+                                                            : error
+                                                                ? "No se pudo generar el reporte."
+                                                                : "Todavía no hay ventas pagadas."}
                                                     </td>
                                                 </tr>
                                             )}
@@ -128,7 +152,8 @@ function AdminReportes() {
                                 </div>
 
                                 <p className="text-muted small mb-0">
-                                    Se consideran únicamente las compras exitosas.
+                                    Se consideran únicamente las órdenes pagadas. Las órdenes
+                                    pendientes no cuentan como venta.
                                 </p>
                             </div>
                         </div>

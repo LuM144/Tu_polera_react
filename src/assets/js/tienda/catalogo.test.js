@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import {
     cargarCategorias,
     cargarProductos,
+    migrarProducto,
     compararMedidas,
     descontarStock,
     obtenerProductosCriticos,
@@ -41,6 +42,20 @@ describe('migración de datos antiguos', () => {
 });
 
 describe('stock', () => {
+    it('conserva un umbral de stock crítico configurado en cero', () => {
+        const producto = migrarProducto({
+            id: 77,
+            nombre: 'Producto sin umbral',
+            categoriaId: 1,
+            precio: 100,
+            descuento: 0,
+            stockCritico: 0,
+            tallas: { M: { stock: 1, medidas: {} } },
+        }, cargarCategorias());
+
+        expect(producto.stockCritico).toBe(0);
+    });
+
     it('descuenta el stock por talla y detecta compras sin stock', () => {
         cargarProductos(cargarCategorias());
 

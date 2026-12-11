@@ -32,11 +32,14 @@ import Registro from "./pages/tienda/Registro";
 import Login from "./pages/tienda/Login";
 import Usuario from "./pages/tienda/Usuario";
 import Carrito from "./pages/tienda/Carrito";
+import { AuthProvider } from "./auth/AuthContext";
+import RutaProtegida from "./auth/RutaProtegida";
 
 function App() {
     return (
         <BrowserRouter>
-            <Routes>
+                    <AuthProvider>
+                        <Routes>
                 {/* Tienda */}
 
                 <Route
@@ -60,109 +63,42 @@ function App() {
                 />
 
 
-                <Route 
-                    path="/usuario" 
-                    element={<Usuario />} 
-                />
-
-                <Route 
-                    path="/carrito" 
-                    element={<Carrito />} 
-                />
-                
                 <Route path="/nosotros" element={<Nosotros />} />
 
                 <Route path="/blogs" element={<Blogs />} />
 
                 <Route path="/contacto" element={<Contacto />} />
 
-                <Route path="/usuario/compras" element={<MisCompras />} />
+                <Route element={<RutaProtegida />}>
+                    <Route path="/usuario" element={<Usuario />} />
+                    <Route path="/carrito" element={<Carrito />} />
+                    <Route path="/usuario/compras" element={<MisCompras />} />
+                    <Route path="/usuario/compras/:id" element={<MisCompras />} />
+                </Route>
 
-                <Route path="/usuario/compras/:id" element={<MisCompras />} />
-                
-                {/* Panel de administracion */}
-                <Route
-                    path="/admin"
-                    element={<AdminInicio />}
-                />
+                <Route element={<RutaProtegida roles={["administrador"]} />}>
+                    <Route path="/admin" element={<AdminInicio />} />
+                    <Route path="/admin/productos/editar" element={<AdminEditarProducto />} />
+                    <Route path="/admin/productos/editar/:id" element={<AdminEditarProducto />} />
+                    <Route path="/admin/usuarios" element={<AdminUsuarios />} />
+                    <Route path="/admin/usuarios/editar" element={<AdminEditarUsuario />} />
+                    <Route path="/admin/usuarios/editar/:id" element={<AdminEditarUsuario />} />
+                    <Route path="/admin/usuarios/ver/:id" element={<AdminVerUsuario />} />
+                    <Route path="/admin/productos-destacados" element={<AdminProductosDestacados />} />
+                    <Route path="/admin/categorias" element={<AdminCategorias />} />
+                    <Route path="/admin/boletas" element={<AdminBoletas />} />
+                    <Route path="/admin/boletas/ver/:id" element={<AdminVerBoleta />} />
+                    <Route path="/admin/productos-criticos" element={<AdminProductosCriticos />} />
+                    <Route path="/admin/despacho" element={<AdminDespacho />} />
+                    <Route path="/admin/reportes" element={<AdminReportes />} />
+                </Route>
 
-                
-                <Route
-                    path="/admin/productos"
-                    element={<AdminProductos />}
-                />
-
-                <Route
-                    path="/admin/productos/ver/:id"
-                    element={<AdminVerProducto />}
-                />
-
-                <Route
-                    path="/admin/productos/editar"
-                    element={<AdminEditarProducto />}
-                />
-
-                <Route
-                    path="/admin/productos/editar/:id"
-                    element={<AdminEditarProducto />}
-                />
-
-                <Route
-                    path="/admin/usuarios"
-                    element={<AdminUsuarios />}
-                />
-
-                <Route
-                    path="/admin/usuarios/editar"
-                    element={<AdminEditarUsuario />}
-                />
-
-                <Route
-                    path="/admin/usuarios/editar/:id"
-                    element={<AdminEditarUsuario />}
-                />
-
-                <Route
-                    path="/admin/usuarios/ver/:id"
-                    element={<AdminVerUsuario />}
-                />
-
-
-                <Route
-                    path="/admin/productos-destacados"
-                    element={<AdminProductosDestacados />}
-                />
-
-                <Route
-                    path="/admin/categorias"
-                    element={<AdminCategorias />}
-                />
-
-                <Route 
-                    path="/admin/boletas" 
-                    element={<AdminBoletas />} 
-                />
-
-                <Route
-                    path="/admin/boletas/ver/:id"
-                    element={<AdminVerBoleta />}
-                />
-
-                <Route
-                    path="/admin/productos-criticos"
-                    element={<AdminProductosCriticos />}
-                />
-
-                <Route
-                    path="/admin/despacho"
-                    element={<AdminDespacho />}
-                />
-
-                <Route
-                    path="/admin/reportes"
-                    element={<AdminReportes />}
-                />
+                <Route element={<RutaProtegida roles={["administrador", "vendedor"]} />}>
+                    <Route path="/admin/productos" element={<AdminProductos />} />
+                    <Route path="/admin/productos/ver/:id" element={<AdminVerProducto />} />
+                </Route>
             </Routes>
+          </AuthProvider>
         </BrowserRouter>
     );
 }

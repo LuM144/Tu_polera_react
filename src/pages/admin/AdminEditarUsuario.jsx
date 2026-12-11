@@ -1,7 +1,7 @@
 
 import { Link } from "react-router-dom";
 import AdminSidebar from "../../components/admin/AdminSidebar";
-import useAdminEditarUsuario from "../../assets/js/admin/useAdminEditarUsuario";
+import useAdminEditarUsuario from "../../assets/js/admin/useAdminEditarUsuarioApi";
 
 function AdminEditarUsuario() {
     const {
@@ -11,9 +11,26 @@ function AdminEditarUsuario() {
         errores,
         regiones,
         comunas,
+        cargando,
+        guardando,
         manejarCambio,
         guardarUsuario
     } = useAdminEditarUsuario();
+
+    if (cargando) {
+        return (
+            <div className="pagina-admin">
+                <div className="container-fluid">
+                    <div className="row min-vh-100">
+                        <AdminSidebar />
+                        <main className="col-md-9 col-lg-10 bg-light p-4 p-md-5">
+                            <p role="status">Cargando usuario y regiones...</p>
+                        </main>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     if (esEdicion && !usuarioExistente) {
         return (
@@ -71,6 +88,12 @@ function AdminEditarUsuario() {
                         <div className="card shadow-sm">
                             <div className="card-body">
                                 <form onSubmit={guardarUsuario}>
+                                    {errores.general && (
+                                        <div className="alert alert-danger" role="alert">
+                                            {errores.general}
+                                        </div>
+                                    )}
+
                                     <div className="mb-3">
                                         <label className="form-label">
                                             ID
@@ -85,6 +108,22 @@ function AdminEditarUsuario() {
                                             }
                                             readOnly
                                         />
+                                    </div>
+
+                                    <div className="mb-3">
+                                        <label htmlFor="apellidos" className="form-label">
+                                            Apellidos
+                                        </label>
+                                        <input
+                                            id="apellidos"
+                                            name="apellidos"
+                                            type="text"
+                                            className={`form-control ${errores.apellidos ? "is-invalid" : ""}`}
+                                            value={formulario.apellidos}
+                                            onChange={manejarCambio}
+                                            maxLength="100"
+                                        />
+                                        <div className="invalid-feedback">{errores.apellidos}</div>
                                     </div>
 
                                     <div className="mb-3">
@@ -193,18 +232,11 @@ function AdminEditarUsuario() {
                                                 Seleccionar región
                                             </option>
 
-                                            {Object.keys(regiones).map(
-                                                function (region) {
-                                                    return (
-                                                        <option
-                                                            key={region}
-                                                            value={region}
-                                                        >
-                                                            {region}
-                                                        </option>
-                                                    );
-                                                }
-                                            )}
+                                            {regiones.map(region => (
+                                                <option key={region.id} value={String(region.id)}>
+                                                    {region.nombre}
+                                                </option>
+                                            ))}
                                         </select>
 
                                         <div className="invalid-feedback">
@@ -237,21 +269,45 @@ function AdminEditarUsuario() {
                                                 Seleccionar comuna
                                             </option>
 
-                                            {comunas.map(function (comuna) {
-                                                return (
-                                                    <option
-                                                        key={comuna}
-                                                        value={comuna}
-                                                    >
-                                                        {comuna}
-                                                    </option>
-                                                );
-                                            })}
+                                            {comunas.map(comuna => (
+                                                <option key={comuna.id} value={String(comuna.id)}>
+                                                    {comuna.nombre}
+                                                </option>
+                                            ))}
                                         </select>
 
                                         <div className="invalid-feedback">
                                             {errores.comuna}
                                         </div>
+                                    </div>
+
+                                    <div className="mb-3">
+                                        <label htmlFor="fechaNacimiento" className="form-label">
+                                            Fecha de nacimiento
+                                        </label>
+                                        <input
+                                            id="fechaNacimiento"
+                                            name="fechaNacimiento"
+                                            type="date"
+                                            className="form-control"
+                                            value={formulario.fechaNacimiento}
+                                            onChange={manejarCambio}
+                                        />
+                                    </div>
+
+                                    <div className="mb-3">
+                                        <label htmlFor="direccion" className="form-label">
+                                            Dirección
+                                        </label>
+                                        <input
+                                            id="direccion"
+                                            name="direccion"
+                                            type="text"
+                                            maxLength="200"
+                                            className="form-control"
+                                            value={formulario.direccion}
+                                            onChange={manejarCambio}
+                                        />
                                     </div>
 
                                     <div className="mb-3">
@@ -284,6 +340,21 @@ function AdminEditarUsuario() {
                                         <div className="invalid-feedback">
                                             {errores.password}
                                         </div>
+                                    </div>
+
+                                    <div className="form-check form-switch mb-3">
+                                        <input
+                                            id="activo"
+                                            name="activo"
+                                            type="checkbox"
+                                            role="switch"
+                                            className="form-check-input"
+                                            checked={formulario.activo}
+                                            onChange={manejarCambio}
+                                        />
+                                        <label htmlFor="activo" className="form-check-label">
+                                            Cuenta activa
+                                        </label>
                                     </div>
 
                                     <div className="mb-3">
@@ -332,8 +403,9 @@ function AdminEditarUsuario() {
                                         <button
                                             type="submit"
                                             className="btn btn-primary"
+                                            disabled={guardando}
                                         >
-                                            Guardar usuario
+                                            {guardando ? "Guardando..." : "Guardar usuario"}
                                         </button>
 
                                         <Link

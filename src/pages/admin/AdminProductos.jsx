@@ -6,10 +6,15 @@ import {
     formatearPrecio,
     obtenerRutaImagen
 } from "../../assets/js/tienda/catalogo";
+import { useAuth } from "../../auth/useAuth";
 
 function AdminProductos() {
+    const { usuario } = useAuth();
+    const esAdministrador = usuario?.rol === "administrador";
     const {
         productos,
+        cargando,
+        error,
         obtenerNombreCategoria,
         obtenerStockTotal,
         obtenerEstadoStock
@@ -31,16 +36,20 @@ function AdminProductos() {
                                 </h1>
 
                                 <p className="admin-subtitulo mb-0">
-                                    Administra los productos y el stock de la tienda.
+                                    {esAdministrador
+                                        ? "Administra los productos y el stock de la tienda."
+                                        : "Consulta los productos y su disponibilidad."}
                                 </p>
                             </div>
 
-                            <Link
-                                to="/admin/productos/editar"
-                                className="btn btn-primary"
-                            >
-                                + Agregar producto
-                            </Link>
+                            {esAdministrador && (
+                                <Link
+                                    to="/admin/productos/editar"
+                                    className="btn btn-primary"
+                                >
+                                    + Agregar producto
+                                </Link>
+                            )}
                         </div>
 
                         <div className="admin-tarjeta">
@@ -48,6 +57,13 @@ function AdminProductos() {
                                 Lista de productos
                             </h2>
 
+                            {cargando ? (
+                                <p role="status">Cargando productos del servidor...</p>
+                            ) : error ? (
+                                <div className="alert alert-danger" role="alert">
+                                    {error}
+                                </div>
+                            ) : (
                             <div className="table-responsive">
                                 <table className="table table-hover align-middle">
 
@@ -59,8 +75,9 @@ function AdminProductos() {
                                             <th>Precio</th>
                                             <th>Descuento</th>
                                             <th>Stock</th>
+                                            <th>Estado</th>
                                             <th>Datos</th>
-                                            <th>Editar</th>
+                                            {esAdministrador && <th>Editar</th>}
                                         </tr>
                                     </thead>
 
@@ -103,6 +120,12 @@ function AdminProductos() {
                                                     </td>
 
                                                     <td>
+                                                        <span className={`badge ${producto.activo ? "text-bg-success" : "text-bg-secondary"}`}>
+                                                            {producto.activo ? "Activo" : "Inactivo"}
+                                                        </span>
+                                                    </td>
+
+                                                    <td>
                                                         <Link
                                                             to={`/admin/productos/ver/${producto.id}`}
                                                             className="btn btn-dark btn-sm"
@@ -111,14 +134,16 @@ function AdminProductos() {
                                                         </Link>
                                                     </td>
 
-                                                    <td>
-                                                        <Link
-                                                            to={`/admin/productos/editar/${producto.id}`}
-                                                            className="btn btn-primary btn-sm"
-                                                        >
-                                                            Editar
-                                                        </Link>
-                                                    </td>
+                                                    {esAdministrador && (
+                                                        <td>
+                                                            <Link
+                                                                to={`/admin/productos/editar/${producto.id}`}
+                                                                className="btn btn-primary btn-sm"
+                                                            >
+                                                                Editar
+                                                            </Link>
+                                                        </td>
+                                                    )}
                                                 </tr>
                                             );
                                         })}
@@ -126,6 +151,7 @@ function AdminProductos() {
 
                                 </table>
                             </div>
+                            )}
                         </div>
 
                     </main>

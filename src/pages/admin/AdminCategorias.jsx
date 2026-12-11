@@ -16,7 +16,8 @@ function mostrarNombre(nombre) {
 function AdminCategorias() {
     const {
         categorias,
-        colores,
+        cargando,
+        guardando,
         formulario,
         actualizarFormulario,
         subirImagen,
@@ -35,11 +36,7 @@ function AdminCategorias() {
         guardarCategoria,
         comenzarEdicion,
         cancelarEdicion,
-        eliminarCategoria,
-        nuevoColor,
-        setNuevoColor,
-        agregarColor,
-        eliminarColor
+        eliminarCategoria
     } = useAdminCategorias();
 
     // Evita enviar el formulario al presionar Enter dentro del campo de tallas.
@@ -62,7 +59,7 @@ function AdminCategorias() {
 
                     <main className="col-md-9 col-lg-10 admin-contenido p-4 p-md-5">
                         <h1 className="admin-titulo">
-                            Categorías y colores
+                            Categorías
                         </h1>
 
                         <p className="admin-subtitulo mb-4">
@@ -75,6 +72,10 @@ function AdminCategorias() {
                             <div className="alert alert-info" role="status">
                                 {mensaje}
                             </div>
+                        )}
+
+                        {cargando && (
+                            <p role="status">Cargando categorías del servidor...</p>
                         )}
 
                         <div className="row">
@@ -136,6 +137,22 @@ function AdminCategorias() {
                                             }
                                             required
                                         />
+                                    </div>
+
+                                    <div className="form-check form-switch mb-3">
+                                        <input
+                                            id="categoriaActiva"
+                                            type="checkbox"
+                                            role="switch"
+                                            className="form-check-input"
+                                            checked={formulario.activa}
+                                            onChange={evento =>
+                                                actualizarFormulario("activa", evento.target.checked)
+                                            }
+                                        />
+                                        <label htmlFor="categoriaActiva" className="form-check-label">
+                                            Categoría activa en la tienda
+                                        </label>
                                     </div>
 
                                     {/* IMAGEN */}
@@ -557,10 +574,13 @@ function AdminCategorias() {
                                     <button
                                         type="submit"
                                         className="btn btn-primary me-2"
+                                        disabled={guardando || cargando}
                                     >
-                                        {editandoId !== null
-                                            ? "Guardar cambios"
-                                            : "Agregar categoría"}
+                                        {guardando
+                                            ? "Guardando..."
+                                            : editandoId !== null
+                                                ? "Guardar cambios"
+                                                : "Agregar categoría"}
                                     </button>
 
                                     {editandoId !== null && (
@@ -581,7 +601,11 @@ function AdminCategorias() {
                                         Categorías registradas
                                     </h2>
 
-                                    {categorias.length === 0 ? (
+                                    {cargando ? (
+                                        <p role="status" className="text-muted">
+                                            Consultando el servidor...
+                                        </p>
+                                    ) : categorias.length === 0 ? (
                                         <p className="text-muted">
                                             No hay categorías registradas.
                                         </p>
@@ -629,6 +653,7 @@ function AdminCategorias() {
                                                             onClick={() =>
                                                                 eliminarCategoria(categoria.id)
                                                             }
+                                                            disabled={guardando}
                                                         >
                                                             Eliminar
                                                         </button>
@@ -639,66 +664,6 @@ function AdminCategorias() {
                                     )}
                                 </div>
 
-                                <div className="admin-tarjeta mb-4">
-                                    <h2 className="admin-tarjeta-titulo">
-                                        Colores registrados
-                                    </h2>
-
-                                    {colores.length === 0 ? (
-                                        <p className="text-muted">
-                                            No hay colores registrados.
-                                        </p>
-                                    ) : (
-                                        <ul className="list-group list-group-flush mb-3">
-                                            {colores.map(color => (
-                                                <li
-                                                    key={color}
-                                                    className="list-group-item d-flex justify-content-between align-items-center"
-                                                >
-                                                    {mostrarNombre(color)}
-
-                                                    <button
-                                                        type="button"
-                                                        className="btn btn-outline-danger btn-sm"
-                                                        onClick={() =>
-                                                            eliminarColor(color)
-                                                        }
-                                                    >
-                                                        Eliminar
-                                                    </button>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    )}
-
-                                    <form onSubmit={agregarColor}>
-                                        <label
-                                            htmlFor="nuevoColor"
-                                            className="form-label"
-                                        >
-                                            Nuevo color
-                                        </label>
-
-                                        <input
-                                            id="nuevoColor"
-                                            type="text"
-                                            className="form-control mb-3"
-                                            placeholder="Ej.: azul"
-                                            value={nuevoColor}
-                                            onChange={evento =>
-                                                setNuevoColor(evento.target.value)
-                                            }
-                                            required
-                                        />
-
-                                        <button
-                                            type="submit"
-                                            className="btn btn-primary"
-                                        >
-                                            Agregar color
-                                        </button>
-                                    </form>
-                                </div>
                             </div>
                         </div>
                     </main>

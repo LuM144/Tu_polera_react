@@ -44,14 +44,3 @@ export function normalizarRut(rut) {
     return rut.replace(/[.\-\s]/g, "").toUpperCase();
 }
 
-export function obtenerUsuarios() {
-    try {
-        const usuarios = JSON.parse(
-            localStorage.getItem("usuarios") || "[]"
-        );
-
-        return Array.isArray(usuarios) ? usuarios : [];
-    } catch {
-        return [];
-    }
-}

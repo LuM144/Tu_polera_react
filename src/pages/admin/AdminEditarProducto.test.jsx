@@ -1,15 +1,49 @@
 import '@testing-library/jest-dom';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import AdminEditarProducto from './AdminEditarProducto';
+import { categoriasIniciales } from '../../data/categoriasIniciales';
 
 vi.mock('../../components/admin/AdminSidebar', () => ({
   default: () => <div data-testid="admin-sidebar">Sidebar</div>,
 }));
 
 const mockNavigate = vi.fn();
+const categoriasApi = categoriasIniciales.map(categoria => ({
+  ...categoria,
+  activa: true,
+}));
+
+const productoExistenteApi = {
+  id: 1,
+  codigo: 'POL-001',
+  nombre: 'Urban Red',
+  categoriaId: 1,
+  precio: 9990,
+  descuento: 0,
+  color: 'rojo',
+  imagen: 'imagen1',
+  descripcion: 'Descripción de prueba',
+  atributos: { tipo_manga: 'Corta' },
+  tallas: {
+    M: {
+      stock: 10,
+      medidas: { contorno_pecho: 102, ancho_hombros: 44, largo_prenda: 68 },
+    },
+  },
+  activo: true,
+};
+
+function respuesta(datos, status = 200) {
+  return {
+    status,
+    ok: status >= 200 && status < 300,
+    json: vi.fn().mockResolvedValue(datos),
+  };
+}
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => mockNavigate };
@@ -19,6 +53,30 @@ describe('AdminEditarProducto (formulario dinámico)', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
+    vi.stubGlobal('fetch', vi.fn().mockImplementation((url, opciones = {}) => {
+      const ruta = String(url);
+
+      if (ruta.includes('/api/v1/categorias')) {
+        return Promise.resolve(respuesta(categoriasApi));
+      }
+
+      if (ruta.endsWith('/api/v1/productos/1')) {
+        return Promise.resolve(respuesta(productoExistenteApi));
+      }
+
+      if (ruta.endsWith('/api/v1/productos') && opciones.method === 'POST') {
+        return Promise.resolve(respuesta({
+          ...JSON.parse(opciones.body),
+          id: 20,
+        }, 201));
+      }
+
+      return Promise.resolve(respuesta({ message: 'Ruta no simulada' }, 404));
+    }));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   const renderizar = (ruta = '/admin/productos/editar') =>
@@ -31,10 +89,10 @@ describe('AdminEditarProducto (formulario dinámico)', () => {
       </MemoryRouter>
     );
 
-  it('no muestra campos de categoría hasta elegir una', () => {
+  it('no muestra campos de categoría hasta elegir una', async () => {
     renderizar();
 
-    expect(screen.getByText(/Selecciona una categoría para ver/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Selecciona una categoría para ver/i)).toBeInTheDocument();
     expect(screen.queryByLabelText(/Tipo de manga/i)).not.toBeInTheDocument();
   });
 
@@ -42,6 +100,7 @@ describe('AdminEditarProducto (formulario dinámico)', () => {
     const usuario = userEvent.setup();
     renderizar();
 
+    await screen.findByRole('option', { name: 'Poleras' });
     await usuario.selectOptions(screen.getByLabelText('Categoría'), 'Poleras');
 
     expect(screen.getByLabelText(/Tipo de manga/i)).toBeInTheDocument();
@@ -59,6 +118,7 @@ describe('AdminEditarProducto (formulario dinámico)', () => {
     const usuario = userEvent.setup();
     renderizar();
 
+    await screen.findByRole('option', { name: 'Gorras' });
     await usuario.selectOptions(screen.getByLabelText('Categoría'), 'Gorras');
 
     expect(screen.getByLabelText(/Tipo de gorro/i)).toBeInTheDocument();
@@ -71,10 +131,12 @@ describe('AdminEditarProducto (formulario dinámico)', () => {
     const usuario = userEvent.setup();
     renderizar();
 
+    await screen.findByRole('option', { name: 'Poleras' });
+    await usuario.type(screen.getByLabelText('Código del producto'), 'POL-TEST');
     await usuario.type(screen.getByLabelText('Nombre del producto'), 'Polera Test');
     await usuario.selectOptions(screen.getByLabelText('Categoría'), 'Poleras');
     await usuario.type(screen.getByLabelText('Precio'), '9990');
-    await usuario.selectOptions(screen.getByLabelText('Color'), 'rojo');
+    await usuario.type(screen.getByLabelText('Color'), 'rojo');
     await usuario.selectOptions(screen.getByLabelText(/Tipo de manga/i), 'Corta');
     await usuario.selectOptions(screen.getByLabelText(/Imagen existente|existente/i), 'Imagen1');
     await usuario.type(screen.getByLabelText('Descripción'), 'Descripción de prueba');
@@ -89,10 +151,12 @@ describe('AdminEditarProducto (formulario dinámico)', () => {
     const usuario = userEvent.setup();
     renderizar();
 
+    await screen.findByRole('option', { name: 'Poleras' });
+    await usuario.type(screen.getByLabelText('Código del producto'), 'POL-TEST');
     await usuario.type(screen.getByLabelText('Nombre del producto'), 'Polera Test');
     await usuario.selectOptions(screen.getByLabelText('Categoría'), 'Poleras');
     await usuario.type(screen.getByLabelText('Precio'), '9990');
-    await usuario.selectOptions(screen.getByLabelText('Color'), 'rojo');
+    await usuario.type(screen.getByLabelText('Color'), 'rojo');
     await usuario.selectOptions(screen.getByLabelText(/Tipo de manga/i), 'Corta');
     await usuario.click(screen.getByLabelText('M'));
 
@@ -108,24 +172,28 @@ describe('AdminEditarProducto (formulario dinámico)', () => {
 
     await usuario.click(screen.getByRole('button', { name: /Crear producto/i }));
 
-    const guardados = JSON.parse(localStorage.getItem('productos'));
-    const nuevo = guardados.find(p => p.nombre === 'Polera Test');
+    const llamadaCrear = fetch.mock.calls.find(([url, opciones]) =>
+      String(url).endsWith('/api/v1/productos') && opciones.method === 'POST'
+    );
+    const payload = JSON.parse(llamadaCrear[1].body);
 
-    expect(nuevo).toBeDefined();
-    expect(nuevo.categoriaId).toBe(1);
-    expect(nuevo.atributos).toEqual({ tipo_manga: 'Corta' });
-    expect(nuevo.tallas).toEqual({
+    expect(payload.codigo).toBe('POL-TEST');
+    expect(payload.categoriaId).toBe(1);
+    expect(payload.atributos).toEqual({ tipo_manga: 'Corta' });
+    expect(payload.tallas).toEqual({
       M: { stock: 7, medidas: { contorno_pecho: 102, ancho_hombros: 44, largo_prenda: 68 } },
     });
-    expect(nuevo).not.toHaveProperty('manga_corta');
+    expect(payload).not.toHaveProperty('manga_corta');
     expect(mockNavigate).toHaveBeenCalledWith('/admin/productos');
   });
 
-  it('carga un producto existente para editarlo', () => {
+  it('carga un producto existente para editarlo', async () => {
     renderizar('/admin/productos/editar/1');
 
+    await screen.findByText('Talla M');
     const bloque = screen.getByText('Talla M').closest('.admin-variante');
 
+    expect(screen.getByLabelText('Código del producto')).toHaveValue('POL-001');
     expect(screen.getByLabelText('Nombre del producto')).toHaveValue('Urban Red');
     expect(screen.getByLabelText(/Tipo de manga/i)).toHaveValue('Corta');
     expect(within(bloque).getByLabelText(/Stock/i)).toHaveValue(10);

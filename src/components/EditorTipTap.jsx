@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 
-import "./EditorTiptap.css";
+import "./EditorTipTap.css";
 
 function EditorTiptap({ contenido = "", onChange }) {
 

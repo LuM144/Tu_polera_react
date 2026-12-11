@@ -3,7 +3,7 @@ import AdminSidebar from "../../components/admin/AdminSidebar";
 import useAdminUsuarios from "../../assets/js/admin/useAdminUsuarios";
 
 function AdminUsuarios() {
-    const { usuarios } = useAdminUsuarios();
+    const { usuarios, cargando, error } = useAdminUsuarios();
 
     return (
         <div className="pagina-admin">
@@ -37,6 +37,12 @@ function AdminUsuarios() {
                                     Lista de usuarios
                                 </h5>
 
+                                {error && (
+                                    <div className="alert alert-danger" role="alert">
+                                        {error}
+                                    </div>
+                                )}
+
                                 <div className="table-responsive">
                                     <table className="table table-hover align-middle">
                                         <thead>
@@ -51,7 +57,19 @@ function AdminUsuarios() {
                                         </thead>
 
                                         <tbody>
-                                            {usuarios.length === 0 ? (
+                                            {cargando ? (
+                                                <tr>
+                                                    <td colSpan="6" className="text-center py-4" role="status">
+                                                        Cargando usuarios...
+                                                    </td>
+                                                </tr>
+                                            ) : error ? (
+                                                <tr>
+                                                    <td colSpan="6" className="text-center py-4 text-muted">
+                                                        No se pudo cargar la lista.
+                                                    </td>
+                                                </tr>
+                                            ) : usuarios.length === 0 ? (
                                                 <tr>
                                                     <td
                                                         colSpan="6"
@@ -65,10 +83,10 @@ function AdminUsuarios() {
                                                     return (
                                                         <tr key={usuario.id}>
                                                             <td>{usuario.id}</td>
-                                                            <td>{usuario.nombre}</td>
+                                                            <td>{usuario.nombreCompleto}</td>
                                                             <td>{usuario.correo}</td>
                                                             <td>{usuario.rut}</td>
-                                                            <td>{usuario.rol}</td>
+                                                            <td>{usuario.rolTexto}</td>
 
                                                             <td>
                                                                 <Link

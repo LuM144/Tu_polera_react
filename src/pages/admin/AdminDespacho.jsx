@@ -10,7 +10,9 @@ function AdminDespacho() {
         guardar,
         mensaje,
         tipoMensaje,
-        ejemplos
+        ejemplos,
+        cargando,
+        guardando
     } = useAdminDespacho();
 
     return (
@@ -41,6 +43,10 @@ function AdminDespacho() {
                             </div>
                         )}
 
+                        {cargando && (
+                            <p role="status">Cargando configuración de despacho...</p>
+                        )}
+
                         {formulario.esUbicacionPrueba && (
                             <div className="alert alert-warning" role="note">
                                 <strong>Ubicación de prueba.</strong> La dirección
@@ -55,6 +61,7 @@ function AdminDespacho() {
                                     className="admin-tarjeta mb-4"
                                     onSubmit={guardar}
                                 >
+                                    <fieldset className="border-0 p-0 m-0" disabled={cargando || guardando}>
                                     <h2 className="admin-tarjeta-titulo">
                                         Origen de los despachos
                                     </h2>
@@ -245,8 +252,9 @@ function AdminDespacho() {
                                     </div>
 
                                     <button type="submit" className="btn btn-primary">
-                                        Guardar configuración
+                                        {guardando ? "Guardando..." : "Guardar configuración"}
                                     </button>
+                                    </fieldset>
                                 </form>
                             </div>
 

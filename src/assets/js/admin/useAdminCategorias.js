@@ -1,16 +1,18 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
-    cargarCategorias,
-    cargarColores,
-    cargarProductos,
     crearIdentificador,
     crearSlug,
-    guardarCategorias as guardarCategoriasAlmacenadas,
-    guardarJSON,
-    leerImagenComoDataUrl
+    leerImagenComoDataUrl,
+    normalizarCategoria
 } from "../tienda/catalogo";
 import { images } from "../../../data/imagenes";
+import {
+    actualizarCategoriaAdmin,
+    crearCategoriaAdmin,
+    eliminarCategoriaAdmin,
+    listarCategoriasAdmin
+} from "../../../services/adminCatalogoApi";
 
 let contadorClaves = 0;
 
@@ -24,6 +26,7 @@ function crearFormularioVacio() {
         nombre: "",
         descripcion: "",
         imagen: "",
+        activa: true,
         tallas: [],
         atributos: [],
         medidas: []
@@ -36,6 +39,7 @@ function crearFormulario(categoria) {
         nombre: categoria.nombre,
         descripcion: categoria.descripcion,
         imagen: categoria.imagen,
+        activa: categoria.activa !== false,
         tallas: [...categoria.tallas],
         atributos: categoria.atributos.map(atributo => ({
             ...atributo,
@@ -65,34 +69,38 @@ function generarIdUnico(nombre, usados, respaldo) {
 }
 
 function useAdminCategorias() {
-    const [categorias, setCategorias] = useState(cargarCategorias);
-    const [colores, setColores] = useState(cargarColores);
+    const [categorias, setCategorias] = useState([]);
     const [formulario, setFormulario] = useState(crearFormularioVacio);
     const [editandoId, setEditandoId] = useState(null);
     const [nuevaTalla, setNuevaTalla] = useState("");
-    const [nuevoColor, setNuevoColor] = useState("");
     const [mensaje, setMensaje] = useState("");
+    const [cargando, setCargando] = useState(true);
+    const [guardando, setGuardando] = useState(false);
+
+    useEffect(() => {
+        const controlador = new AbortController();
+
+        listarCategoriasAdmin(controlador.signal).then(datos => {
+            if (!Array.isArray(datos)) {
+                throw new Error("El servidor devolvió categorías inválidas.");
+            }
+            setCategorias(datos.map(normalizarCategoria));
+        }).catch(errorCarga => {
+            if (errorCarga.name !== "AbortError") {
+                setMensaje(errorCarga.message || "No se pudieron cargar las categorías.");
+            }
+        }).finally(() => {
+            if (!controlador.signal.aborted) setCargando(false);
+        });
+
+        return () => controlador.abort();
+    }, []);
 
     function actualizarFormulario(campo, valor) {
         setFormulario(actual => ({
             ...actual,
             [campo]: valor
         }));
-    }
-
-    function guardarCategorias(actualizadas) {
-        if (!guardarCategoriasAlmacenadas(actualizadas)) {
-            setMensaje("No se pudo guardar. El almacenamiento puede estar lleno.");
-            return false;
-        }
-
-        setCategorias(actualizadas);
-        return true;
-    }
-
-    function guardarColores(actualizados) {
-        guardarJSON("colores", actualizados);
-        setColores(actualizados);
     }
 
     /* ---------------- Imagen ---------------- */
@@ -313,7 +321,7 @@ function useAdminCategorias() {
         setNuevaTalla("");
     }
 
-    function guardarCategoria(evento) {
+    async function guardarCategoria(evento) {
         evento.preventDefault();
 
         const nombre = formulario.nombre.trim();
@@ -371,33 +379,38 @@ function useAdminCategorias() {
             medidas: configuracion.medidas
         };
 
-        if (editandoId !== null) {
-            // Los productos se relacionan por categoriaId, por lo que
-            // renombrar la categoría no afecta a sus productos.
-            const actualizadas = categorias.map(categoria =>
-                categoria.id === editandoId
-                    ? { ...categoria, ...datos }
-                    : categoria
-            );
+        setGuardando(true);
 
-            if (!guardarCategorias(actualizadas)) {
-                return;
+        try {
+            const request = {
+                ...datos,
+                activa: Boolean(formulario.activa)
+            };
+
+            if (editandoId !== null) {
+                const actualizada = normalizarCategoria(
+                    await actualizarCategoriaAdmin(editandoId, request)
+                );
+                setCategorias(actuales => actuales.map(categoria =>
+                    String(categoria.id) === String(editandoId)
+                        ? actualizada
+                        : categoria
+                ));
+                setMensaje("Categoría modificada correctamente.");
+            } else {
+                const creada = normalizarCategoria(
+                    await crearCategoriaAdmin(request)
+                );
+                setCategorias(actuales => [...actuales, creada]);
+                setMensaje("Categoría agregada correctamente.");
             }
 
-            setMensaje("Categoría modificada correctamente.");
-        } else {
-            const nuevoId = categorias.length > 0
-                ? Math.max(...categorias.map(categoria => Number(categoria.id) || 0)) + 1
-                : 1;
-
-            if (!guardarCategorias([...categorias, { id: nuevoId, ...datos }])) {
-                return;
-            }
-
-            setMensaje("Categoría agregada correctamente.");
+            cancelarEdicion();
+        } catch (errorGuardar) {
+            setMensaje(errorGuardar.message || "No se pudo guardar la categoría.");
+        } finally {
+            setGuardando(false);
         }
-
-        cancelarEdicion();
     }
 
     function comenzarEdicion(categoria) {
@@ -406,77 +419,32 @@ function useAdminCategorias() {
         setMensaje("");
     }
 
-    function eliminarCategoria(id) {
+    async function eliminarCategoria(id) {
         const categoria = categorias.find(item => item.id === id);
 
         if (!categoria) {
             return;
         }
 
-        const productos = cargarProductos(categorias);
-
-        if (productos.some(producto => producto.categoriaId === id)) {
-            setMensaje(
-                `No puedes eliminar "${categoria.nombre}" porque hay productos que la utilizan.`
-            );
-            return;
+        setGuardando(true);
+        try {
+            await eliminarCategoriaAdmin(id);
+            setCategorias(actuales => actuales.filter(
+                item => String(item.id) !== String(id)
+            ));
+            if (String(editandoId) === String(id)) cancelarEdicion();
+            setMensaje("Categoría eliminada o desactivada correctamente.");
+        } catch (errorEliminar) {
+            setMensaje(errorEliminar.message || "No se pudo eliminar la categoría.");
+        } finally {
+            setGuardando(false);
         }
-
-        if (!guardarCategorias(categorias.filter(item => item.id !== id))) {
-            return;
-        }
-
-        if (editandoId === id) {
-            cancelarEdicion();
-        }
-
-        setMensaje("Categoría eliminada correctamente.");
-    }
-
-    /* ---------------- Colores ---------------- */
-
-    function agregarColor(evento) {
-        evento.preventDefault();
-
-        const nombre = nuevoColor.trim().toLowerCase();
-
-        if (!nombre) {
-            setMensaje("Escribe un nombre para el color.");
-            return;
-        }
-
-        if (colores.some(color => color.toLowerCase() === nombre)) {
-            setMensaje("Ese color ya existe.");
-            return;
-        }
-
-        guardarColores([...colores, nombre]);
-        setNuevoColor("");
-        setMensaje("Color agregado correctamente.");
-    }
-
-    function eliminarColor(nombre) {
-        const productos = cargarProductos(categorias);
-
-        if (
-            productos.some(
-                producto =>
-                    producto.color?.toLowerCase() === nombre.toLowerCase()
-            )
-        ) {
-            setMensaje(
-                `No puedes eliminar "${nombre}" porque hay productos que lo utilizan.`
-            );
-            return;
-        }
-
-        guardarColores(colores.filter(color => color !== nombre));
-        setMensaje("Color eliminado correctamente.");
     }
 
     return {
         categorias,
-        colores,
+        cargando,
+        guardando,
         formulario,
         actualizarFormulario,
         subirImagen,
@@ -495,11 +463,7 @@ function useAdminCategorias() {
         guardarCategoria,
         comenzarEdicion,
         cancelarEdicion,
-        eliminarCategoria,
-        nuevoColor,
-        setNuevoColor,
-        agregarColor,
-        eliminarColor
+        eliminarCategoria
     };
 }
 

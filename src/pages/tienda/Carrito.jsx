@@ -12,11 +12,11 @@ function Carrito() {
     const {
         usuario,
         carrito,
-        mostrarPago,
-        setMostrarPago,
         mensaje,
         tipoMensaje,
         cargando,
+        verificandoStock,
+        creandoOrden,
         subtotal,
         envio,
         total,
@@ -28,11 +28,10 @@ function Carrito() {
         errorDespacho,
         seleccionarDestino,
         cambiarDireccion,
-        configuracionDespacho,
+        confirmarOrden,
         sumarCantidad,
         restarCantidad,
-        eliminarProducto,
-        procesarPago
+        eliminarProducto
     } = useCarrito();
 
     if (cargando || !usuario) {
@@ -159,6 +158,7 @@ function Carrito() {
                                                 <button
                                                     type="button"
                                                     className="btn btn-outline-dark btn-sm"
+                                                    disabled={verificandoStock}
                                                     onClick={() =>
                                                         restarCantidad(indice)
                                                     }
@@ -174,6 +174,7 @@ function Carrito() {
                                                 <button
                                                     type="button"
                                                     className="btn btn-outline-dark btn-sm"
+                                                    disabled={verificandoStock}
                                                     onClick={() =>
                                                         sumarCantidad(indice)
                                                     }
@@ -185,6 +186,7 @@ function Carrito() {
                                                 <button
                                                     type="button"
                                                     className="btn btn-outline-danger btn-sm"
+                                                    disabled={verificandoStock}
                                                     onClick={() =>
                                                         eliminarProducto(indice)
                                                     }
@@ -221,9 +223,7 @@ function Carrito() {
 
                             {destino && (
                                 <div className="despacho-estimacion">
-                                    <h3>
-                                        Estimación de despacho (modo de prueba)
-                                    </h3>
+                                    <h3>Cotización de despacho</h3>
 
                                     {calculandoDespacho && (
                                         <p className="carrito-nota" role="status">
@@ -238,25 +238,11 @@ function Carrito() {
                                             </p>
 
                                             <p className="carrito-nota">
-                                                {calculoDespacho.tipo === "ruta" &&
-                                                    `Distancia por ruta desde nuestra bodega: ${calculoDespacho.distanciaKm.toLocaleString("es-CL", { maximumFractionDigits: 1 })} km.`}
-
-                                                {calculoDespacho.tipo === "linea_recta" &&
-                                                    `Distancia estimada en línea recta: ${calculoDespacho.distanciaKm.toLocaleString("es-CL", { maximumFractionDigits: 1 })} km (no se pudo calcular la ruta).`}
+                                                Distancia calculada por el backend: {Number(calculoDespacho.distanciaKm).toLocaleString("es-CL", { maximumFractionDigits: 1 })} km.
                                             </p>
                                         </>
                                     )}
-
-                                    <p className="despacho-aviso-prueba">
-                                        Seleccione una dirección en Chile para obtener una estimación de despacho.
-                                    </p>
                                 </div>
-                            )}
-
-                            {configuracionDespacho.esUbicacionPrueba && (
-                                <p className="carrito-nota">
-                                    La bodega de origen es una ubicación de prueba.
-                                </p>
                             )}
                         </section>
 
@@ -271,18 +257,18 @@ function Carrito() {
                             </div>
 
                             <div className="carrito-linea-resumen">
-                                <span>Estimación de despacho (modo de prueba)</span>
+                                <span>Cotización de despacho</span>
                                 <span>
                                     {calculoDespacho
                                         ? formatearPrecio(envio)
-                                        : "Selecciona tu dirección"}
+                                        : "Pendiente"}
                                 </span>
                             </div>
 
                             <hr />
 
                             <div className="carrito-linea-resumen carrito-total">
-                                <strong>Total (con estimación de prueba)</strong>
+                                <strong>{calculoDespacho ? "Total" : "Subtotal parcial"}</strong>
                                 <strong>
                                     {formatearPrecio(total)}
                                 </strong>
@@ -294,45 +280,17 @@ function Carrito() {
                                 disabled={
                                     carrito.length === 0 ||
                                     !calculoDespacho ||
-                                    calculandoDespacho
+                                    calculandoDespacho ||
+                                    creandoOrden
                                 }
-                                onClick={() => {
-                                    setMostrarPago(!mostrarPago);
-                                }}
+                                onClick={confirmarOrden}
                             >
-                                Proceder al pago
+                                {creandoOrden ? "Creando orden..." : "Crear orden pendiente de pago"}
                             </button>
 
-                            {mostrarPago && carrito.length > 0 && (
-                                <div className="carrito-simulacion-pago">
-                                    <h3>Simulación de pago</h3>
-
-                                    <p>
-                                        Selecciona un resultado para probar
-                                        el registro de la compra.
-                                    </p>
-
-                                    <button
-                                        type="button"
-                                        className="btn btn-success w-100 mb-2"
-                                        onClick={() =>
-                                            procesarPago("Aprobado")
-                                        }
-                                    >
-                                        Simular pago aprobado
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        className="btn btn-outline-danger w-100"
-                                        onClick={() =>
-                                            procesarPago("Rechazado")
-                                        }
-                                    >
-                                        Simular pago rechazado
-                                    </button>
-                                </div>
-                            )}
+                            <p className="carrito-nota mt-2">
+                                El servidor confirmará precios y stock. La orden quedará pendiente; el pago en línea aún no está integrado.
+                            </p>
 
                             <Link
                                 to="/productos"
