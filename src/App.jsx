@@ -32,7 +32,7 @@ import Registro from "./pages/tienda/Registro";
 import Login from "./pages/tienda/Login";
 import Usuario from "./pages/tienda/Usuario";
 import Carrito from "./pages/tienda/Carrito";
-import { AuthProvider } from "./auth/AuthContext";
+import { AuthProvider } from "./auth/AuthContext.jsx";
 import RutaProtegida from "./auth/RutaProtegida";
 
 function App() {

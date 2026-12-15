@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { login, logout, obtenerPerfilActual } from "../services/authService";
-import { AuthContext } from "./authContext";
+import { AuthContext } from "./AuthContext";
 import {
     EVENTO_SESION_EXPIRADA,
     limpiarSesion,
