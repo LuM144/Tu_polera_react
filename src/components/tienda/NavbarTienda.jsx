@@ -1,5 +1,8 @@
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "../../auth/useAuth";
+import useResumenCarrito from "../../assets/js/tienda/resumenCarrito";
+import { formatearPrecio } from "../../assets/js/tienda/catalogo";
 import Icono from "../Iconos";
 import Logo from "../Logo";
 
@@ -13,6 +16,33 @@ const ENLACES = [
 
 function NavbarTienda() {
     const { usuario } = useAuth();
+    const resumenCarrito = useResumenCarrito();
+    const { unidades, lineas, total } = resumenCarrito;
+
+    // Al agregar un producto, el resumen se abre unos segundos como aviso.
+    const [recienAgregado, setRecienAgregado] = useState(false);
+    const unidadesPrevias = useRef(unidades);
+
+    useEffect(() => {
+        if (unidades > unidadesPrevias.current) {
+            setRecienAgregado(true);
+            unidadesPrevias.current = unidades;
+
+            const temporizador = setTimeout(
+                () => setRecienAgregado(false),
+                2500
+            );
+
+            return () => clearTimeout(temporizador);
+        }
+
+        unidadesPrevias.current = unidades;
+        return undefined;
+    }, [unidades]);
+
+    const textoCantidad = unidades === 1
+        ? "1 producto"
+        : `${unidades} productos`;
 
     return (
         <header className="cabecera-tienda">
@@ -56,10 +86,74 @@ function NavbarTienda() {
                         </ul>
 
                         <div className="acciones-navbar">
-                            <Link to="/carrito" className="btn btn-outline-dark">
-                                <Icono nombre="carrito" tamano={18} />
-                                Carrito
-                            </Link>
+                            <div
+                                className={`carrito-navbar${recienAgregado ? " carrito-navbar-abierto" : ""}`}
+                            >
+                                <Link
+                                    to="/carrito"
+                                    className="btn btn-outline-dark"
+                                    aria-label={`Carrito, ${textoCantidad}`}
+                                >
+                                    <Icono nombre="carrito" tamano={18} />
+                                    Carrito
+                                    {unidades > 0 && (
+                                        <span
+                                            className={`carrito-navbar-contador${recienAgregado ? " carrito-navbar-contador-pulso" : ""}`}
+                                            aria-hidden="true"
+                                        >
+                                            {unidades}
+                                        </span>
+                                    )}
+                                </Link>
+
+                                <div className="carrito-navbar-panel" aria-live="polite">
+                                    {recienAgregado && (
+                                        <p className="carrito-navbar-aviso">
+                                            Producto agregado al carrito
+                                        </p>
+                                    )}
+
+                                    {lineas.length === 0 ? (
+                                        <p className="carrito-navbar-vacio">
+                                            Tu carrito está vacío.
+                                        </p>
+                                    ) : (
+                                        <>
+                                            <ul className="carrito-navbar-lista">
+                                                {lineas.map(linea => (
+                                                    <li key={linea.clave}>
+                                                        <span className="carrito-navbar-nombre">
+                                                            {linea.nombre}
+                                                            {linea.talla && (
+                                                                <small> · Talla {linea.talla}</small>
+                                                            )}
+                                                        </span>
+                                                        <span className="carrito-navbar-cantidad">
+                                                            {linea.cantidad} × {formatearPrecio(linea.precioUnitario)}
+                                                        </span>
+                                                        <strong>
+                                                            {formatearPrecio(linea.subtotal)}
+                                                        </strong>
+                                                    </li>
+                                                ))}
+                                            </ul>
+
+                                            <div className="carrito-navbar-total">
+                                                <span>Total ({textoCantidad})</span>
+                                                <strong>{formatearPrecio(total)}</strong>
+                                            </div>
+
+                                            <p className="carrito-navbar-nota">
+                                                Precios con IVA incluido. Despacho no incluido.
+                                            </p>
+                                        </>
+                                    )}
+
+                                    <Link to="/carrito" className="btn btn-dark btn-sm w-100">
+                                        Ver carrito
+                                    </Link>
+                                </div>
+                            </div>
 
                             <Link
                                 to={usuario ? "/usuario" : "/registro"}

@@ -2,16 +2,29 @@
 import { useState } from "react";
 import Icono from "../Iconos";
 import MapaDireccion from "./MapaDireccion";
+import useRegionesComunas from "../../assets/js/tienda/useRegionesComunas";
+import { esNumeroCalleValido, limpiarNumeroCalle } from "../../assets/js/entradaNumerica";
 
 // Permite ingresar una dirección de despacho manualmente.
 function SelectorDireccion({ destino, alSeleccionar, alLimpiar }) {
     const [calle, setCalle] = useState("");
     const [numero, setNumero] = useState("");
-    const [comuna, setComuna] = useState("");
-    const [region, setRegion] = useState("");
+    // Ids de región y comuna (como texto, por el <select>).
+    const [idRegion, setIdRegion] = useState("");
+    const [idComuna, setIdComuna] = useState("");
     const [referencia, setReferencia] = useState("");
     const [coordenadas, setCoordenadas] = useState(null);
     const [error, setError] = useState("");
+
+    const { regiones, comunas, errorRegiones } = useRegionesComunas(idRegion);
+
+    const regionElegida = regiones.find(item => String(item.id) === idRegion);
+    const comunaElegida = comunas.find(item => String(item.id) === idComuna);
+
+    function cambiarRegion(evento) {
+        setIdRegion(evento.target.value);
+        setIdComuna("");
+    }
 
     function seleccionarDireccion(evento) {
         evento.preventDefault();
@@ -19,8 +32,10 @@ function SelectorDireccion({ destino, alSeleccionar, alLimpiar }) {
         const datos = {
             calle: calle.trim(),
             numero: numero.trim(),
-            comuna: comuna.trim(),
-            region: region.trim(),
+            comuna: comunaElegida?.nombre ?? "",
+            region: regionElegida?.nombre ?? "",
+            idComuna: comunaElegida ? Number(comunaElegida.id) : null,
+            idRegion: regionElegida ? Number(regionElegida.id) : null,
             referencia: referencia.trim()
         };
 
@@ -30,7 +45,12 @@ function SelectorDireccion({ destino, alSeleccionar, alLimpiar }) {
             !datos.comuna ||
             !datos.region
         ) {
-            setError("Completa la calle, el número, la comuna y la región.");
+            setError("Selecciona la región y la comuna, y completa la calle y el número.");
+            return;
+        }
+
+        if (!esNumeroCalleValido(datos.numero)) {
+            setError("El número debe empezar con un dígito (por ejemplo 1234 o 1234-B) o ser S/N.");
             return;
         }
 
@@ -57,8 +77,8 @@ function SelectorDireccion({ destino, alSeleccionar, alLimpiar }) {
         alLimpiar();
         setCalle("");
         setNumero("");
-        setComuna("");
-        setRegion("");
+        setIdRegion("");
+        setIdComuna("");
         setReferencia("");
         setCoordenadas(null);
         setError("");
@@ -116,6 +136,59 @@ function SelectorDireccion({ destino, alSeleccionar, alLimpiar }) {
                         Ingresa la dirección y marca el punto exacto de entrega en el mapa.
                     </p>
 
+                    {errorRegiones && (
+                        <div className="alert alert-danger" role="alert">
+                            {errorRegiones}
+                        </div>
+                    )}
+
+                    <div className="mb-3">
+                        <label htmlFor="regionDespacho" className="form-label">
+                            Región
+                        </label>
+
+                        <select
+                            id="regionDespacho"
+                            className="form-select"
+                            value={idRegion}
+                            onChange={cambiarRegion}
+                            required
+                        >
+                            <option value="">Selecciona una región</option>
+
+                            {regiones.map(item => (
+                                <option key={item.id} value={item.id}>
+                                    {item.nombre}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div className="mb-3">
+                        <label htmlFor="comunaDespacho" className="form-label">
+                            Comuna
+                        </label>
+
+                        <select
+                            id="comunaDespacho"
+                            className="form-select"
+                            value={idComuna}
+                            onChange={evento => setIdComuna(evento.target.value)}
+                            disabled={!idRegion}
+                            required
+                        >
+                            <option value="">
+                                {idRegion ? "Selecciona una comuna" : "Primero elige una región"}
+                            </option>
+
+                            {comunas.map(item => (
+                                <option key={item.id} value={item.id}>
+                                    {item.nombre}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
                     <div className="mb-3">
                         <label htmlFor="calleDespacho" className="form-label">
                             Calle
@@ -160,43 +233,9 @@ function SelectorDireccion({ destino, alSeleccionar, alLimpiar }) {
                             type="text"
                             className="form-control"
                             value={numero}
-                            onChange={evento => setNumero(evento.target.value)}
-                            placeholder="Ej. 1234"
+                            onChange={evento => setNumero(limpiarNumeroCalle(evento.target.value))}
+                            placeholder="Ej. 1234, 1234-B o S/N"
                             maxLength={20}
-                            required
-                        />
-                    </div>
-
-                    <div className="mb-3">
-                        <label htmlFor="comunaDespacho" className="form-label">
-                            Comuna
-                        </label>
-
-                        <input
-                            id="comunaDespacho"
-                            type="text"
-                            className="form-control"
-                            value={comuna}
-                            onChange={evento => setComuna(evento.target.value)}
-                            placeholder="Ej. Providencia"
-                            maxLength={100}
-                            required
-                        />
-                    </div>
-
-                    <div className="mb-3">
-                        <label htmlFor="regionDespacho" className="form-label">
-                            Región
-                        </label>
-
-                        <input
-                            id="regionDespacho"
-                            type="text"
-                            className="form-control"
-                            value={region}
-                            onChange={evento => setRegion(evento.target.value)}
-                            placeholder="Ej. Región Metropolitana"
-                            maxLength={100}
                             required
                         />
                     </div>

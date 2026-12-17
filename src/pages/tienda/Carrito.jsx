@@ -34,6 +34,13 @@ function Carrito() {
         eliminarProducto
     } = useCarrito();
 
+    // Los precios mostrados ya incluyen IVA (19 %). El desglose se calcula
+    // aquí, a partir de los mismos montos que ve el cliente (productos más
+    // despacho), para que siempre cuadre con el total del resumen.
+    const totalConIva = (Number(subtotal) || 0) + (Number(envio) || 0);
+    const neto = Math.round(totalConIva / 1.19);
+    const iva = totalConIva - neto;
+
     if (cargando || !usuario) {
         return null;
     }
@@ -43,6 +50,7 @@ function Carrito() {
             <NavbarTienda />
 
             <main className="container py-5">
+                <h1 className="titulo-seccion mb-4">Carrito de compras</h1>
 
                 {mensaje && (
                     <div
@@ -135,7 +143,14 @@ function Carrito() {
                                                     </p>
 
                                                     <p className="carrito-descuento">
-                                                        Descuento: -{descuento}%
+                                                        Descuento: -{descuento}% (ahorras{" "}
+                                                        {formatearPrecio(
+                                                            (precio - precioFinal) * cantidad
+                                                        )}
+                                                        {cantidad > 1
+                                                            ? ` en ${cantidad} unidades`
+                                                            : ""}
+                                                        )
                                                     </p>
 
                                                     <p className="carrito-precio-final">
@@ -267,6 +282,20 @@ function Carrito() {
 
                             <hr />
 
+                            <div className="carrito-linea-resumen carrito-linea-iva">
+                                <span>Neto</span>
+                                <span>
+                                    {formatearPrecio(neto)}
+                                </span>
+                            </div>
+
+                            <div className="carrito-linea-resumen carrito-linea-iva">
+                                <span>IVA (19 %)</span>
+                                <span>
+                                    {formatearPrecio(iva)}
+                                </span>
+                            </div>
+
                             <div className="carrito-linea-resumen carrito-total">
                                 <strong>{calculoDespacho ? "Total" : "Subtotal parcial"}</strong>
                                 <strong>
@@ -289,7 +318,7 @@ function Carrito() {
                             </button>
 
                             <p className="carrito-nota mt-2">
-                                El servidor confirmará precios y stock. La orden quedará pendiente; el pago en línea aún no está integrado.
+                                Precios con IVA incluido. El servidor confirmará precios y stock. La orden quedará pendiente; el pago en línea aún no está integrado.
                             </p>
 
                             <Link

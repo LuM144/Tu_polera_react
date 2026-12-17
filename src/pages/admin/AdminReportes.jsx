@@ -106,9 +106,9 @@ function AdminReportes() {
 
                         <div className="card border-0 shadow-sm">
                             <div className="card-body">
-                                <h5 className="fw-bold mb-3">
+                                <h2 className="h5 fw-bold mb-3">
                                     Productos más vendidos
-                                </h5>
+                                </h2>
 
                                 <div className="table-responsive">
                                     <table className="table table-hover align-middle">

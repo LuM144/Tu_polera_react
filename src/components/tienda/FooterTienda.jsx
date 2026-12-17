@@ -20,8 +20,11 @@ function FooterTienda() {
                         </p>
                     </div>
 
-                    <div className="col-6 col-md-3">
-                        <h5>Navegación</h5>
+                    <nav
+                        className="col-6 col-md-3"
+                        aria-labelledby="pie-titulo-navegacion"
+                    >
+                        <h2 id="pie-titulo-navegacion">Navegación</h2>
 
                         <ul className="list-unstyled">
                             <li><Link to="/">Inicio</Link></li>
@@ -30,10 +33,13 @@ function FooterTienda() {
                             <li><Link to="/blogs">Blog</Link></li>
                             <li><Link to="/contacto">Contacto</Link></li>
                         </ul>
-                    </div>
+                    </nav>
 
-                    <div className="col-6 col-md-4">
-                        <h5>Tu cuenta</h5>
+                    <nav
+                        className="col-6 col-md-4"
+                        aria-labelledby="pie-titulo-cuenta"
+                    >
+                        <h2 id="pie-titulo-cuenta">Tu cuenta</h2>
 
                         <ul className="list-unstyled">
                             <li>
@@ -50,13 +56,13 @@ function FooterTienda() {
 
                             <li><Link to="/carrito">Mi carrito</Link></li>
                         </ul>
-                    </div>
+                    </nav>
                 </div>
 
                 <hr className="pie-separador" />
 
                 <p className="pie-derechos">
-                    © 2026 Tu Polera · Tienda online, sin local de atención al público
+                    <small>© 2026 Tu Polera · Tienda online, sin local de atención al público</small>
                 </p>
             </div>
         </footer>

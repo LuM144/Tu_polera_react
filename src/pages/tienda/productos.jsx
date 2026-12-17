@@ -363,7 +363,11 @@ function Productos() {
                                                             </s>
 
                                                             <span className="etiqueta-descuento ms-2">
-                                                                -{descuento}%
+                                                                -{descuento}% · Ahorras{" "}
+                                                                {formatearPrecio(
+                                                                    (Number(producto.precio) || 0) -
+                                                                    obtenerPrecioFinal(producto)
+                                                                )}
                                                             </span>
                                                         </p>
                                                     )}

@@ -7,6 +7,7 @@ import {
     obtenerUsuarioAdmin
 } from "../../../services/adminUsuariosApi";
 import { validarCorreo, validarRutChileno } from "../tienda/validacionesAuth";
+import { esSoloTexto, limpiarRut, limpiarSoloTexto } from "../entradaNumerica";
 
 function crearFormulario(usuario = null) {
     return {
@@ -108,7 +109,12 @@ function useAdminEditarUsuarioApi() {
     }, [formulario.region]);
 
     function manejarCambio(evento) {
-        const { name, value, type, checked } = evento.target;
+        const { name, type, checked } = evento.target;
+        const value = name === "rut"
+            ? limpiarRut(evento.target.value)
+            : name === "nombre" || name === "apellidos"
+                ? limpiarSoloTexto(evento.target.value)
+                : evento.target.value;
 
         if (name === "region") setComunas([]);
 
@@ -131,6 +137,8 @@ function useAdminEditarUsuarioApi() {
         const rut = formulario.rut.trim();
 
         if (!nombre) nuevosErrores.nombre = "Ingresa el nombre.";
+        else if (!esSoloTexto(nombre)) nuevosErrores.nombre = "El nombre solo puede contener letras.";
+        if (apellidos && !esSoloTexto(apellidos)) nuevosErrores.apellidos = "Los apellidos solo pueden contener letras.";
         if (nombre.length > 80) nuevosErrores.nombre = "El nombre no puede superar 80 caracteres.";
         if (apellidos.length > 100) nuevosErrores.apellidos = "Los apellidos no pueden superar 100 caracteres.";
         if (!correo) nuevosErrores.correo = "Ingresa el correo.";

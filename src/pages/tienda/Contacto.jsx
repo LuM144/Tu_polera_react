@@ -5,10 +5,12 @@ import FooterTienda from "../../components/tienda/FooterTienda";
 import Icono from "../../components/Iconos";
 import EditorTiptap from "../../components/EditorTipTap";
 import { enviarMensajeContacto } from "../../services/contactoApi";
+import { limpiarSoloTexto, limpiarTelefono } from "../../assets/js/entradaNumerica";
 
+import { enfocarPrimerError, propsError, sugerirCorreos } from "../../assets/js/tienda/ayudasFormulario";
 import "../../assets/styles/Contacto.css";
 
-const soloLetras = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/;
+const soloLetras = /^\p{L}[\p{L}\p{M} '’-]*$/u;
 const formatoCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Obtener texto plano para validar el mensaje
@@ -54,6 +56,14 @@ function validarFormulario(datos) {
 
 const SIN_ENVIO = { texto: "", exito: false };
 
+// Valores de autocompletar del navegador para cada campo.
+const AUTOCOMPLETAR = {
+    nombre: "given-name",
+    apellido: "family-name",
+    correo: "email",
+    telefono: "tel"
+};
+
 const formularioVacio = {
     nombre: "",
     apellido: "",
@@ -70,7 +80,16 @@ function Contacto() {
     const [enviando, setEnviando] = useState(false);
 
     function manejarCambio(evento) {
-        const { name, value } = evento.target;
+        const { name } = evento.target;
+        const limpiadores = {
+            telefono: limpiarTelefono,
+            nombre: limpiarSoloTexto,
+            apellido: limpiarSoloTexto
+        };
+        const limpiar = limpiadores[name];
+        const value = limpiar
+            ? limpiar(evento.target.value)
+            : evento.target.value;
 
         setDatos(actual => ({
             ...actual,
@@ -107,6 +126,7 @@ function Contacto() {
         setErrores(nuevosErrores);
 
         if (Object.keys(nuevosErrores).length > 0) {
+            enfocarPrimerError(evento.currentTarget, nuevosErrores);
             return;
         }
 
@@ -167,10 +187,22 @@ function Contacto() {
                     }`}
                     value={datos[nombre]}
                     onChange={manejarCambio}
+                    autoComplete={AUTOCOMPLETAR[nombre]}
+                    list={nombre === "correo" ? "sugerencias-correo" : undefined}
+                    required
+                    {...propsError(`contacto-${nombre}`, errores[nombre])}
                 />
 
+                {nombre === "correo" && (
+                    <datalist id="sugerencias-correo">
+                        {sugerirCorreos(datos.correo).map(sugerencia => (
+                            <option key={sugerencia} value={sugerencia} />
+                        ))}
+                    </datalist>
+                )}
+
                 {errores[nombre] && (
-                    <p className="mensaje-error">
+                    <p id={`contacto-${nombre}-error`} className="mensaje-error">
                         {errores[nombre]}
                     </p>
                 )}
@@ -301,17 +333,18 @@ function Contacto() {
 
                                     <div className="col-12">
 
-                                        <label className="form-label">
+                                        <p className="form-label" id="etiqueta-mensaje">
                                             ¿En qué te podemos ayudar?
-                                        </label>
+                                        </p>
 
                                         <EditorTiptap
+                                            etiquetaId="etiqueta-mensaje"
                                             contenido={datos.mensaje}
                                             onChange={manejarCambioMensaje}
                                         />
 
                                         {errores.mensaje && (
-                                            <p className="mensaje-error">
+                                            <p id="contacto-mensaje-error" className="mensaje-error" role="alert">
                                                 {errores.mensaje}
                                             </p>
                                         )}

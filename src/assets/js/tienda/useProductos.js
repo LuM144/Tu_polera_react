@@ -12,6 +12,7 @@ import {
     obtenerStockTalla
 } from "./catalogo";
 import { cargarCatalogoApi } from "../../../services/catalogoApi";
+import { notificarCambioCarrito } from "./resumenCarrito";
 
 export { crearSlug };
 
@@ -130,6 +131,8 @@ export default function useProductos() {
                 mensaje: "No se pudo agregar el producto al carrito."
             };
         }
+
+        notificarCambioCarrito();
 
         return { agregado: true, mensaje: "" };
     }

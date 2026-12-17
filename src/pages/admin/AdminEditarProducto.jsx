@@ -3,6 +3,7 @@ import AdminSidebar from "../../components/admin/AdminSidebar";
 import { images } from "../../data/imagenes";
 import useAdminEditarProducto from "../../assets/js/admin/useAdminEditarProducto";
 import { obtenerRutaImagen } from "../../assets/js/tienda/catalogo";
+import { limpiarSoloTexto, propsCampoNumerico } from "../../assets/js/entradaNumerica";
 
 function mostrarNombre(nombre) {
     if (!nombre) return "";
@@ -63,6 +64,16 @@ function CampoAtributo({ atributo, valor, alCambiar }) {
                     className="form-control"
                     value={valor ?? ""}
                     onChange={evento => alCambiar(evento.target.value)}
+                    {...(atributo.tipo === "numero"
+                        ? {
+                            min: "0",
+                            step: "any",
+                            ...propsCampoNumerico(
+                                evento => alCambiar(evento.target.value),
+                                { decimales: true }
+                            )
+                        }
+                        : {})}
                     required={atributo.obligatorio}
                 />
             )}
@@ -237,7 +248,7 @@ function AdminEditarProducto() {
                                                 min="0"
                                                 step="1"
                                                 value={formulario.precio}
-                                                onChange={actualizarCampo}
+                                                {...propsCampoNumerico(actualizarCampo)}
                                                 required
                                             />
                                         </div>
@@ -253,7 +264,10 @@ function AdminEditarProducto() {
                                                 id="color"
                                                 name="color"
                                                 value={formulario.color}
-                                                onChange={actualizarCampo}
+                                                onChange={evento => {
+                                                    evento.target.value = limpiarSoloTexto(evento.target.value);
+                                                    actualizarCampo(evento);
+                                                }}
                                                 required
                                                 maxLength="40"
                                                 placeholder="Ej.: rojo"
@@ -274,7 +288,7 @@ function AdminEditarProducto() {
                                                 max="100"
                                                 step="1"
                                                 value={formulario.descuento}
-                                                onChange={actualizarCampo}
+                                                {...propsCampoNumerico(actualizarCampo)}
                                             />
                                         </div>
                                     </div>
@@ -406,12 +420,12 @@ function AdminEditarProducto() {
                                                                                 step="1"
                                                                                 className="form-control"
                                                                                 value={formulario.tallas[talla].stock}
-                                                                                onChange={evento =>
+                                                                                {...propsCampoNumerico(evento =>
                                                                                     actualizarStock(
                                                                                         talla,
                                                                                         evento.target.value
                                                                                     )
-                                                                                }
+                                                                                )}
                                                                                 required
                                                                             />
                                                                         </div>
@@ -438,13 +452,15 @@ function AdminEditarProducto() {
                                                                                         formulario.tallas[talla]
                                                                                             .medidas[medida.id] ?? ""
                                                                                     }
-                                                                                    onChange={evento =>
-                                                                                        actualizarMedida(
-                                                                                            talla,
-                                                                                            medida.id,
-                                                                                            evento.target.value
-                                                                                        )
-                                                                                    }
+                                                                                    {...propsCampoNumerico(
+                                                                                        evento =>
+                                                                                            actualizarMedida(
+                                                                                                talla,
+                                                                                                medida.id,
+                                                                                                evento.target.value
+                                                                                            ),
+                                                                                        { decimales: true }
+                                                                                    )}
                                                                                     required
                                                                                 />
                                                                             </div>

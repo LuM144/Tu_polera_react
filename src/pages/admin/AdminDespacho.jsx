@@ -2,6 +2,7 @@
 import AdminSidebar from "../../components/admin/AdminSidebar";
 import useAdminDespacho from "../../assets/js/admin/useAdminDespacho";
 import { formatearPrecio } from "../../assets/js/tienda/catalogo";
+import { propsCampoNumerico } from "../../assets/js/entradaNumerica";
 
 function AdminDespacho() {
     const {
@@ -117,9 +118,10 @@ function AdminDespacho() {
                                                 step="any"
                                                 className="form-control"
                                                 value={formulario.latitud}
-                                                onChange={evento =>
-                                                    actualizarCampo("latitud", evento.target.value)
-                                                }
+                                                {...propsCampoNumerico(
+                                                    evento => actualizarCampo("latitud", evento.target.value),
+                                                    { decimales: true, negativos: true }
+                                                )}
                                                 required
                                             />
                                         </div>
@@ -135,9 +137,10 @@ function AdminDespacho() {
                                                 step="any"
                                                 className="form-control"
                                                 value={formulario.longitud}
-                                                onChange={evento =>
-                                                    actualizarCampo("longitud", evento.target.value)
-                                                }
+                                                {...propsCampoNumerico(
+                                                    evento => actualizarCampo("longitud", evento.target.value),
+                                                    { decimales: true, negativos: true }
+                                                )}
                                                 required
                                             />
                                         </div>
@@ -188,9 +191,9 @@ function AdminDespacho() {
                                                 step="1"
                                                 className="form-control"
                                                 value={formulario.precioBase}
-                                                onChange={evento =>
+                                                {...propsCampoNumerico(evento =>
                                                     actualizarCampo("precioBase", evento.target.value)
-                                                }
+                                                )}
                                                 required
                                             />
                                         </div>
@@ -207,9 +210,9 @@ function AdminDespacho() {
                                                 step="1"
                                                 className="form-control"
                                                 value={formulario.costoPorKm}
-                                                onChange={evento =>
+                                                {...propsCampoNumerico(evento =>
                                                     actualizarCampo("costoPorKm", evento.target.value)
-                                                }
+                                                )}
                                                 required
                                             />
                                         </div>
@@ -226,9 +229,9 @@ function AdminDespacho() {
                                                 step="1"
                                                 className="form-control"
                                                 value={formulario.tarifaMinima}
-                                                onChange={evento =>
+                                                {...propsCampoNumerico(evento =>
                                                     actualizarCampo("tarifaMinima", evento.target.value)
-                                                }
+                                                )}
                                             />
                                         </div>
 
@@ -244,9 +247,9 @@ function AdminDespacho() {
                                                 step="1"
                                                 className="form-control"
                                                 value={formulario.tarifaMaxima}
-                                                onChange={evento =>
+                                                {...propsCampoNumerico(evento =>
                                                     actualizarCampo("tarifaMaxima", evento.target.value)
-                                                }
+                                                )}
                                             />
                                         </div>
                                     </div>
@@ -269,6 +272,7 @@ function AdminDespacho() {
                                         por ruta), limitado por la tarifa mínima y máxima.
                                     </p>
 
+                                    <div className="table-responsive">
                                     <table className="table table-sm mb-0">
                                         <thead>
                                             <tr>
@@ -291,6 +295,7 @@ function AdminDespacho() {
                                             ))}
                                         </tbody>
                                     </table>
+                                    </div>
                                 </div>
                             </div>
                         </div>

@@ -33,9 +33,9 @@ function AdminUsuarios() {
 
                         <div className="card border-0 shadow-sm">
                             <div className="card-body">
-                                <h5 className="card-title mb-4">
+                                <h2 className="h5 card-title mb-4">
                                     Lista de usuarios
-                                </h5>
+                                </h2>
 
                                 {error && (
                                     <div className="alert alert-danger" role="alert">

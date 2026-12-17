@@ -320,11 +320,12 @@ function AdminCategorias() {
                                             >
                                                 <div className="row g-2">
                                                     <div className="col-md-6">
-                                                        <label className="form-label">
+                                                        <label className="form-label" htmlFor={`atributo-nombre-${atributo.clave}`}>
                                                             Nombre del atributo
                                                         </label>
 
                                                         <input
+                                                            id={`atributo-nombre-${atributo.clave}`}
                                                             type="text"
                                                             className="form-control"
                                                             placeholder="Ej.: Tipo de corte"
@@ -340,11 +341,12 @@ function AdminCategorias() {
                                                     </div>
 
                                                     <div className="col-md-6">
-                                                        <label className="form-label">
+                                                        <label className="form-label" htmlFor={`atributo-tipo-${atributo.clave}`}>
                                                             Tipo de dato
                                                         </label>
 
                                                         <select
+                                                            id={`atributo-tipo-${atributo.clave}`}
                                                             className="form-select"
                                                             value={atributo.tipo}
                                                             onChange={evento =>
@@ -368,11 +370,12 @@ function AdminCategorias() {
 
                                                     {atributo.tipo === "seleccion" && (
                                                         <div className="col-12">
-                                                            <label className="form-label">
+                                                            <label className="form-label" htmlFor={`atributo-opciones-${atributo.clave}`}>
                                                                 Opciones (separadas por coma)
                                                             </label>
 
                                                             <input
+                                                                id={`atributo-opciones-${atributo.clave}`}
                                                                 type="text"
                                                                 className="form-control"
                                                                 placeholder="Ej.: Recto, Slim, Ancho"
@@ -460,11 +463,12 @@ function AdminCategorias() {
                                             >
                                                 <div className="row g-2">
                                                     <div className="col-md-8">
-                                                        <label className="form-label">
+                                                        <label className="form-label" htmlFor={`medida-nombre-${medida.clave}`}>
                                                             Nombre de la medida
                                                         </label>
 
                                                         <input
+                                                            id={`medida-nombre-${medida.clave}`}
                                                             type="text"
                                                             className="form-control"
                                                             placeholder="Ej.: Contorno de cintura"
@@ -480,11 +484,12 @@ function AdminCategorias() {
                                                     </div>
 
                                                     <div className="col-md-4">
-                                                        <label className="form-label">
+                                                        <label className="form-label" htmlFor={`medida-unidad-${medida.clave}`}>
                                                             Unidad
                                                         </label>
 
                                                         <input
+                                                            id={`medida-unidad-${medida.clave}`}
                                                             type="text"
                                                             className="form-control"
                                                             placeholder="cm"

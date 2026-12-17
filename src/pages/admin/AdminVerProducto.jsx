@@ -239,12 +239,12 @@ function AdminVerProducto() {
                             <div className="modal-content">
 
                                 <div className="modal-header">
-                                    <h5
-                                        className="modal-title"
+                                    <h2
+                                        className="h5 modal-title"
                                         id="modalEliminarLabel"
                                     >
                                         Eliminar producto
-                                    </h5>
+                                    </h2>
 
                                     <button
                                         type="button"

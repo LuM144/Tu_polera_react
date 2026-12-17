@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { propsCampoNumerico } from "../../assets/js/entradaNumerica";
 import {
     compararMedidas,
     listarTallas
@@ -75,12 +76,12 @@ function ComparadorMedidas({ producto, categoria, tallaSeleccionada }) {
                             type="number"
                             min="0"
                             step="0.1"
-                            inputMode="decimal"
                             className="form-control"
                             value={medidasCliente[medida.id] ?? ""}
-                            onChange={evento =>
-                                actualizarMedida(medida.id, evento.target.value)
-                            }
+                            {...propsCampoNumerico(
+                                evento => actualizarMedida(medida.id, evento.target.value),
+                                { decimales: true }
+                            )}
                         />
                     </div>
                 ))}

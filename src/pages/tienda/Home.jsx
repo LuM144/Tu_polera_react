@@ -35,8 +35,13 @@ function Home() {
         <div className="pagina-tienda" ref={raizAnimaciones}>
             <NavbarTienda />
 
+            <main id="contenido">
+            <h1 className="visually-hidden">
+                Tu Polera: ropa básica, cómoda y accesible
+            </h1>
+
             {/* CARRUSEL PRINCIPAL */}
-            <section className="container my-5">
+            <section className="container my-5" aria-label="Promociones">
                 <div
                     id="carruselHome"
                     className="carousel slide carousel-home mx-auto"
@@ -72,12 +77,12 @@ function Home() {
                                 />
 
                                 <div className="carousel-caption bg-dark bg-opacity-50 p-3">
-                                    <h1
-                                        className="text-white"
+                                    <h2
+                                        className="h1 text-white"
                                         data-anim="banner-texto"
                                     >
                                         {banner.titulo}
-                                    </h1>
+                                    </h2>
 
                                     <p
                                         className="text-white"
@@ -267,13 +272,13 @@ function Home() {
                         {productosDestacados.length === 0 ? (
                             <div className="carousel-item active">
                                 <div className="text-center py-5">
-                                    <h4>
+                                    <p className="h4">
                                         {cargando
                                             ? "Cargando productos..."
                                             : error || errorDestacados
                                                 ? "No se pudieron cargar los productos destacados"
                                                 : "No hay productos destacados"}
-                                    </h4>
+                                    </p>
 
                                     <p className="text-muted">
                                         {error || errorDestacados || "Actualmente no hay productos destacados."}
@@ -344,6 +349,9 @@ function Home() {
                                                                 <p className="mb-1">
                                                                     <span className="precio-anterior">
                                                                         ${formatearPrecio(precio)}
+                                                                    </span>
+                                                                    <span className="ahorro-producto ms-2">
+                                                                        Ahorras ${formatearPrecio(precio - precioFinal)}
                                                                     </span>
                                                                 </p>
                                                             )}
@@ -497,6 +505,8 @@ function Home() {
                     </button>
                 </div>
             </section>
+
+            </main>
 
             <FooterTienda />
         </div>

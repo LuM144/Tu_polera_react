@@ -11,6 +11,7 @@ import { cotizarDespacho } from "../../../services/despachoApi";
 import { obtenerProductoApi } from "../../../services/catalogoApi";
 import { useAuth } from "../../../auth/useAuth";
 import { crearOrden } from "../../../services/ventasApi";
+import { notificarCambioCarrito } from "./resumenCarrito";
 
 // Leer el carrito guardado.
 function cargarCarritoGuardado() {
@@ -71,6 +72,7 @@ function useCarrito() {
             );
 
             setCarrito(nuevoCarrito);
+            notificarCambioCarrito();
             setMensaje("");
         } catch (error) {
             console.error("Error al guardar el carrito:", error);
@@ -260,6 +262,7 @@ function useCarrito() {
             intentoOrden.current = { fingerprint: "", clave: "" };
             localStorage.setItem("carrito", JSON.stringify([]));
             setCarrito([]);
+            notificarCambioCarrito();
             setTipoMensaje("success");
             setMensaje(`Orden ${orden.numero} creada y pendiente de pago.`);
             navigate(`/usuario/compras/${orden.id}`, { state: { orden } });

@@ -234,6 +234,12 @@
     text-decoration: line-through;
 }
 
+.pagina-tienda .tarjeta-producto .ahorro-producto {
+    color: var(--mf-rojo);
+    font-size: 13px;
+    font-weight: 800;
+}
+
 .pagina-tienda .tarjeta-producto .etiqueta-descuento {
     display: inline-block;
     padding: 5px 8px;
@@ -299,7 +305,7 @@
     color: #ffffff;
 }
 
-.pagina-tienda footer h5 {
+.pagina-tienda footer h2 {
     color: #ffffff;
     font-weight: 900;
 }
@@ -627,6 +633,12 @@
     margin-bottom: 14px;
 }
 
+.pagina-tienda .carrito-linea-iva {
+    color: #6c757d;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
 .pagina-tienda .carrito-total {
     color: var(--mf-negro);
     font-size: 18px;
@@ -809,6 +821,138 @@
     }
 }
 
+/* ---------- Resumen del carrito en la barra ---------- */
+
+.carrito-navbar {
+    position: relative;
+}
+
+.carrito-navbar-contador {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background-color: var(--mf-rojo);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.carrito-navbar-contador-pulso {
+    animation: carrito-pulso 0.6s ease-out;
+}
+
+@keyframes carrito-pulso {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.35); }
+    100% { transform: scale(1); }
+}
+
+.carrito-navbar-panel {
+    display: none;
+}
+
+@media (min-width: 992px) {
+    .carrito-navbar-panel {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        z-index: 1050;
+        width: 320px;
+        padding: 16px;
+        border: 1px solid var(--mf-borde);
+        background-color: #ffffff;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+    }
+
+    /* Puente invisible para no perder el hover al bajar el cursor. */
+    .carrito-navbar-panel::before {
+        content: "";
+        position: absolute;
+        top: -10px;
+        left: 0;
+        right: 0;
+        height: 10px;
+    }
+
+    .carrito-navbar:hover .carrito-navbar-panel,
+    .carrito-navbar:focus-within .carrito-navbar-panel,
+    .carrito-navbar-abierto .carrito-navbar-panel {
+        display: block;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .carrito-navbar-contador-pulso {
+        animation: none;
+    }
+}
+
+.carrito-navbar-aviso {
+    margin-bottom: 10px;
+    padding: 6px 10px;
+    background-color: var(--mf-beige);
+    color: var(--mf-negro);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.carrito-navbar-vacio {
+    margin-bottom: 12px;
+    color: #6c757d;
+    font-size: 14px;
+}
+
+.carrito-navbar-lista {
+    max-height: 260px;
+    margin: 0 0 12px;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.carrito-navbar-lista li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--mf-borde);
+    font-size: 14px;
+}
+
+.carrito-navbar-nombre {
+    grid-column: 1 / -1;
+    color: var(--mf-negro);
+    font-weight: 700;
+}
+
+.carrito-navbar-nombre small {
+    color: #6c757d;
+    font-weight: 400;
+}
+
+.carrito-navbar-cantidad {
+    color: #6c757d;
+}
+
+.carrito-navbar-total {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--mf-negro);
+    font-size: 15px;
+}
+
+.carrito-navbar-nota {
+    margin: 4px 0 12px;
+    color: #6c757d;
+    font-size: 12px;
+}
+
 /* ---------- Botones ---------- */
 
 .pagina-tienda .btn-tienda {
@@ -917,7 +1061,7 @@
         padding: 0.625rem !important;
     }
 
-    .pagina-tienda .carousel-home .carousel-caption h1 {
+    .pagina-tienda .carousel-home .carousel-caption h2 {
         margin-bottom: 0.4rem;
         font-size: 1.25rem;
         line-height: 1.15;
@@ -1269,7 +1413,7 @@
     margin-top: 48px;
 }
 
-.pagina-tienda .pie-tienda h5 {
+.pagina-tienda .pie-tienda h2 {
     color: #ffffff;
     font-size: 14px;
     text-transform: uppercase;
@@ -1322,5 +1466,391 @@
 
     .comparador-medidas {
         padding: 14px;
+    }
+}
+
+/* ---------- Movimiento reducido ---------- */
+
+/* Respeta la preferencia del sistema operativo para reducir animaciones. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* =====================================================================
+   COLOR Y MOVIMIENTO
+   Acentos rosa/morado/turquesa sobre la paleta negro-rojo-beige.
+   Contraste comprobado (WCAG AA) para texto blanco sobre cada color
+   oscuro usado como fondo: #b4232a 6.5:1, #9d174d 7.9:1, #6d28d9 7.1:1,
+   #0f766e 5.5:1. Todo el movimiento lo anula la regla de
+   prefers-reduced-motion de más arriba.
+   ===================================================================== */
+
+:root {
+    --tp-rosa: #be185d;
+    --tp-morado: #6d28d9;
+    --tp-turquesa: #0f766e;
+    --tp-ambar: #f59e0b;
+    --tp-lavanda: #f4effc;
+    --tp-degradado: linear-gradient(90deg, #e53637, #db2777 50%, #7c3aed);
+    --tp-degradado-oscuro: linear-gradient(120deg, #b4232a, #9d174d 50%, #5b21b6);
+    --tp-sombra-color: 0 14px 30px -12px rgba(124, 58, 237, 0.35),
+        0 8px 18px -10px rgba(229, 54, 55, 0.3);
+}
+
+.pagina-tienda ::selection {
+    background: #fbcfe8;
+    color: var(--tp-negro);
+}
+
+/* ---------- Entrada de cada página ---------- */
+
+/* Solo durante la animación existe transform: con fill-mode "backwards"
+   no queda un transform residual que afecte a modales (position: fixed). */
+.pagina-tienda > main {
+    animation: tp-entrada-pagina 0.5s ease-out backwards;
+}
+
+@keyframes tp-entrada-pagina {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* ---------- Cabecera con color ---------- */
+
+.barra-anuncio {
+    background: linear-gradient(90deg, #b4232a, #9d174d, #5b21b6, #9d174d, #b4232a);
+    background-size: 300% 100%;
+    animation: tp-degradado-mueve 16s linear infinite;
+    font-weight: 700;
+}
+
+@keyframes tp-degradado-mueve {
+    from { background-position: 0% 50%; }
+    to { background-position: 300% 50%; }
+}
+
+.cabecera-tienda {
+    box-shadow: 0 6px 18px -14px rgba(17, 17, 17, 0.45);
+}
+
+.cabecera-tienda::after {
+    content: "";
+    display: block;
+    height: 3px;
+    background: var(--tp-degradado);
+}
+
+.pagina-tienda .navbar .nav-link {
+    position: relative;
+}
+
+.pagina-tienda .navbar .nav-link::after {
+    content: "";
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 2px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--tp-degradado);
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 0.3s ease;
+}
+
+.pagina-tienda .navbar .nav-link:hover::after,
+.pagina-tienda .navbar .nav-link:focus-visible::after,
+.pagina-tienda .navbar .nav-link.active::after {
+    transform: scaleX(1);
+}
+
+.carrito-navbar-contador {
+    background: var(--tp-degradado-oscuro);
+}
+
+/* ---------- Títulos ---------- */
+
+.pagina-tienda .encabezado-tienda .etiqueta {
+    color: var(--tp-rosa);
+}
+
+.pagina-tienda .encabezado-tienda .titulo-seccion::after {
+    content: "";
+    display: block;
+    width: 72px;
+    height: 4px;
+    margin: 14px auto 0;
+    border-radius: 4px;
+    background: var(--tp-degradado);
+}
+
+/* ---------- Botones ---------- */
+
+.pagina-tienda .btn-tienda,
+.pagina-tienda .btn-dark,
+.pagina-tienda .btn-primary {
+    transition: background 0.3s, border-color 0.3s, box-shadow 0.3s,
+        transform 0.2s;
+}
+
+.pagina-tienda .btn-tienda:hover:not(:disabled),
+.pagina-tienda .btn-tienda:focus-visible,
+.pagina-tienda .btn-dark:hover:not(:disabled),
+.pagina-tienda .btn-primary:hover:not(:disabled) {
+    background: var(--tp-degradado-oscuro);
+    border-color: #9d174d;
+    color: #ffffff;
+    box-shadow: 0 10px 22px -10px rgba(157, 23, 77, 0.7);
+    transform: translateY(-2px);
+}
+
+.pagina-tienda .btn-tienda:active:not(:disabled),
+.pagina-tienda .btn-dark:active:not(:disabled),
+.pagina-tienda .btn-primary:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+/* ---------- Tarjetas ---------- */
+
+/* El levantamiento y el zoom de imagen los hace GSAP (animaciones.js);
+   aquí solo se agrega color: franja superior y sombra teñida. */
+.pagina-tienda .tarjeta-producto,
+.pagina-tienda .tarjeta-categoria {
+    position: relative;
+    border-radius: var(--tp-radio);
+    transition: border-color 0.3s, box-shadow 0.35s;
+}
+
+.pagina-tienda .tarjeta-producto::before,
+.pagina-tienda .tarjeta-categoria::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    height: 4px;
+    background: var(--tp-degradado);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s ease;
+}
+
+.pagina-tienda .tarjeta-producto:hover,
+.pagina-tienda .tarjeta-categoria:hover,
+.pagina-tienda a:focus-visible .tarjeta-categoria {
+    border-color: transparent;
+    box-shadow: var(--tp-sombra-color);
+}
+
+.pagina-tienda .tarjeta-producto:hover::before,
+.pagina-tienda .tarjeta-categoria:hover::before,
+.pagina-tienda a:focus-visible .tarjeta-categoria::before {
+    transform: scaleX(1);
+}
+
+.pagina-tienda .tarjeta-categoria .enlace-categoria {
+    color: var(--tp-morado);
+}
+
+.pagina-tienda .tarjeta-categoria .enlace-categoria::after {
+    content: " →";
+    display: inline-block;
+    transition: transform 0.3s ease;
+}
+
+.pagina-tienda .tarjeta-categoria:hover .enlace-categoria::after {
+    transform: translateX(4px);
+}
+
+.pagina-tienda .etiqueta-descuento {
+    background: var(--tp-degradado-oscuro);
+    border-radius: 999px;
+    padding: 5px 10px;
+}
+
+.pagina-tienda .tarjeta-producto .ahorro-producto {
+    color: var(--tp-turquesa);
+}
+
+/* ---------- Carrusel ---------- */
+
+.pagina-tienda .carousel-home .carousel-caption {
+    border-left: 4px solid #f472b6;
+    backdrop-filter: blur(3px);
+}
+
+/* ---------- Portadas de páginas informativas ---------- */
+
+.portada-pagina {
+    background:
+        radial-gradient(circle at 12% 20%, rgba(219, 39, 119, 0.38), transparent 42%),
+        radial-gradient(circle at 88% 75%, rgba(124, 58, 237, 0.4), transparent 45%),
+        radial-gradient(circle at 55% 110%, rgba(15, 118, 110, 0.35), transparent 40%),
+        var(--tp-negro);
+    background-size: 140% 140%;
+    animation: tp-portada-flota 18s ease-in-out infinite alternate;
+}
+
+@keyframes tp-portada-flota {
+    from { background-position: 0% 0%; }
+    to { background-position: 100% 100%; }
+}
+
+.portada-pagina .etiqueta {
+    color: #ff8a8a;
+}
+
+.portada-pagina .etiqueta,
+.pagina-tienda .portada-pagina h1,
+.portada-pagina p {
+    animation: tp-sube 0.7s ease-out backwards;
+}
+
+.pagina-tienda .portada-pagina h1 {
+    animation-delay: 0.08s;
+}
+
+.portada-pagina p {
+    animation-delay: 0.16s;
+}
+
+@keyframes tp-sube {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.seccion-oscura {
+    background: linear-gradient(135deg, var(--tp-beige), var(--tp-lavanda));
+}
+
+/* ---------- Formularios ---------- */
+
+.pagina-tienda .form-control:focus,
+.pagina-tienda .form-select:focus {
+    border-color: var(--tp-morado);
+    box-shadow: 0 0 0 0.2rem rgba(124, 58, 237, 0.18);
+}
+
+/* ---------- Cuenta, carrito y compras ---------- */
+
+.pagina-tienda .usuario-icon {
+    background: linear-gradient(135deg, #fde2ea, var(--tp-lavanda));
+    color: var(--tp-morado);
+}
+
+.pagina-tienda .usuario-card,
+.pagina-tienda .carrito-resumen,
+.compra-item {
+    transition: box-shadow 0.3s, border-color 0.3s;
+}
+
+.pagina-tienda .usuario-card:hover,
+.compra-item:hover {
+    box-shadow: var(--tp-sombra-color);
+}
+
+.pagina-tienda .carrito-resumen {
+    border-top: 4px solid transparent;
+    border-image: var(--tp-degradado) 1;
+}
+
+/* ---------- Pie de página ---------- */
+
+.pagina-tienda .pie-tienda {
+    position: relative;
+}
+
+.pagina-tienda .pie-tienda::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--tp-degradado);
+}
+
+.pagina-tienda .pie-tienda a {
+    transition: color 0.25s, padding-left 0.25s;
+}
+
+.pagina-tienda .pie-tienda li a:hover {
+    color: #f9a8d4;
+    padding-left: 4px;
+}
+
+/* ---------- Botón "Volver arriba" ---------- */
+
+/* Vive fuera de .pagina-tienda (se monta una vez en App.jsx). */
+.boton-volver-arriba {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 1040;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--tp-degradado-oscuro);
+    color: #ffffff;
+    box-shadow: 0 10px 24px -8px rgba(91, 33, 182, 0.6);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(16px) scale(0.9);
+    transition: opacity 0.3s, transform 0.3s, visibility 0.3s;
+}
+
+.boton-volver-arriba.visible {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+}
+
+.boton-volver-arriba.visible:hover {
+    transform: translateY(-3px);
+}
+
+.boton-volver-arriba:focus-visible {
+    outline: 3px solid rgba(124, 58, 237, 0.55);
+    outline-offset: 3px;
+}
+
+/* Con movimiento reducido no hay desplazamientos al pasar el cursor. */
+@media (prefers-reduced-motion: reduce) {
+    .pagina-tienda .btn-tienda:hover,
+    .pagina-tienda .btn-dark:hover,
+    .pagina-tienda .btn-primary:hover,
+    .boton-volver-arriba.visible:hover {
+        transform: none;
+    }
+
+    .barra-anuncio,
+    .portada-pagina {
+        animation: none;
     }
 }

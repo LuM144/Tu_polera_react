@@ -96,9 +96,9 @@ function AdminVerBoleta() {
                 <div className="card-body p-4">
                     <div className="row g-4">
                         <div className="col-md-6">
-                            <h5 className="fw-bold mb-3">
+                            <h2 className="h5 fw-bold mb-3">
                                 Información de la compra
-                            </h5>
+                            </h2>
 
                             <p className="mb-2">
                                 <strong>Boleta:</strong>{" "}
@@ -126,9 +126,9 @@ function AdminVerBoleta() {
                         </div>
 
                         <div className="col-md-6">
-                            <h5 className="fw-bold mb-3">
+                            <h2 className="h5 fw-bold mb-3">
                                 Datos del comprador
-                            </h5>
+                            </h2>
 
                             <p className="mb-2">
                                 <strong>Nombre:</strong>{" "}
@@ -153,9 +153,9 @@ function AdminVerBoleta() {
 
             <div className="card border-0 shadow-sm mb-4">
                 <div className="card-body p-4">
-                    <h5 className="fw-bold mb-3">
+                    <h2 className="h5 fw-bold mb-3">
                         Productos de la orden
-                    </h5>
+                    </h2>
 
                     <div className="table-responsive">
                         <table className="table table-hover align-middle">
@@ -213,9 +213,9 @@ function AdminVerBoleta() {
                 <div className="col-12 col-md-6 col-lg-5">
                     <div className="card border-0 shadow-sm">
                         <div className="card-body p-4">
-                            <h5 className="fw-bold mb-3">
+                            <h2 className="h5 fw-bold mb-3">
                                 Resumen de la orden
-                            </h5>
+                            </h2>
 
                             <div className="d-flex justify-content-between mb-2">
                                 <span>Subtotal productos</span>
@@ -232,9 +232,9 @@ function AdminVerBoleta() {
                             <div className="d-flex justify-content-between align-items-center">
                                 <strong>{pagada ? "Total pagado" : "Total de la orden"}</strong>
 
-                                <h4 className="fw-bold mb-0">
+                                <p className="h4 fw-bold mb-0">
                                     {formatoPrecio(total)}
-                                </h4>
+                                </p>
                             </div>
 
                             <p className="text-muted small mt-2 mb-0">

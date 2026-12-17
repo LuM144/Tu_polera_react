@@ -302,6 +302,10 @@ function useAdminEditarProducto() {
                     return { error: `"${atributo.nombre}" debe ser un número.` };
                 }
 
+                if (Number(texto) < 0) {
+                    return { error: `"${atributo.nombre}" no puede ser negativo.` };
+                }
+
                 atributos[atributo.id] = Number(texto);
             } else if (
                 atributo.tipo === "seleccion" &&

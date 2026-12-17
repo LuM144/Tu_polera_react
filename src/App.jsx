@@ -34,10 +34,13 @@ import Usuario from "./pages/tienda/Usuario";
 import Carrito from "./pages/tienda/Carrito";
 import { AuthProvider } from "./auth/AuthContext.jsx";
 import RutaProtegida from "./auth/RutaProtegida";
+import SubirAlCambiarRuta from "./components/SubirAlCambiarRuta";
+import BotonVolverArriba from "./components/tienda/BotonVolverArriba";
 
 function App() {
     return (
         <BrowserRouter>
+            <SubirAlCambiarRuta />
                     <AuthProvider>
                         <Routes>
                 {/* Tienda */}
@@ -98,6 +101,7 @@ function App() {
                     <Route path="/admin/productos/ver/:id" element={<AdminVerProducto />} />
                 </Route>
             </Routes>
+            <BotonVolverArriba />
           </AuthProvider>
         </BrowserRouter>
     );

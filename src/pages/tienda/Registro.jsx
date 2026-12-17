@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import {
@@ -6,8 +6,10 @@ import {
     validarRutChileno
 } from "../../assets/js/tienda/validacionesAuth";
 
-import { listarRegiones, listarComunas } from "../../services/regionesService";
+import { enfocarPrimerError, propsError, sugerirCorreos } from "../../assets/js/tienda/ayudasFormulario";
+import useRegionesComunas from "../../assets/js/tienda/useRegionesComunas";
 import { registrar } from "../../services/authService";
+import { esSoloTexto, limpiarRut, limpiarSoloTexto } from "../../assets/js/entradaNumerica";
 
 import NavbarTienda from "../../components/tienda/NavbarTienda";
 import FooterTienda from "../../components/tienda/FooterTienda";
@@ -27,59 +29,19 @@ function Registro() {
     });
 
     const [errores, setErrores] = useState({});
-    const [regiones, setRegiones] = useState([]);
-    const [comunas, setComunas] = useState([]);
     const [enviando, setEnviando] = useState(false);
 
-    // Cargar las regiones desde el backend al abrir la página.
-    useEffect(() => {
-        let cancelado = false;
-
-        listarRegiones()
-            .then((datos) => {
-                if (!cancelado) setRegiones(datos);
-            })
-            .catch(() => {
-                if (!cancelado) {
-                    setErrores({
-                        general:
-                            "No se pudieron cargar las regiones. Verifica que el servidor esté disponible."
-                    });
-                }
-            });
-
-        return () => {
-            cancelado = true;
-        };
-    }, []);
-
-    // Cargar las comunas cada vez que cambia la región seleccionada.
-    useEffect(() => {
-        if (!formulario.region) {
-            return;
-        }
-
-        let cancelado = false;
-
-        listarComunas(formulario.region)
-            .then((datos) => {
-                if (!cancelado) setComunas(datos);
-            })
-            .catch(() => {
-                if (!cancelado) setComunas([]);
-            });
-
-        return () => {
-            cancelado = true;
-        };
-    }, [formulario.region]);
+    // Regiones y comunas desde el backend (mismo hook que el despacho).
+    const { regiones, comunas, errorRegiones } = useRegionesComunas(formulario.region);
 
     function manejarCambio(e) {
-        const { name, value, type, checked } = e.target;
+        const { name, type, checked } = e.target;
+        const value = name === "rut"
+            ? limpiarRut(e.target.value)
+            : name === "nombre"
+                ? limpiarSoloTexto(e.target.value)
+                : e.target.value;
 
-        if (name === "region") {
-            setComunas([]);
-        }
 
         setFormulario((formularioAnterior) => ({
             ...formularioAnterior,
@@ -102,6 +64,8 @@ function Registro() {
         if (formulario.nombre.trim().length < 3) {
             nuevosErrores.nombre =
                 "El nombre debe tener al menos 3 caracteres.";
+        } else if (!esSoloTexto(formulario.nombre)) {
+            nuevosErrores.nombre = "El nombre solo puede contener letras.";
         }
 
         // Validar correo.
@@ -156,6 +120,7 @@ function Registro() {
         setErrores(nuevosErrores);
 
         if (Object.keys(nuevosErrores).length > 0) {
+            enfocarPrimerError(e.currentTarget, nuevosErrores);
             return;
         }
 
@@ -228,9 +193,9 @@ function Registro() {
                         noValidate
                         className="formulario-auth"
                     >
-                        {errores.general && (
+                        {(errores.general || errorRegiones) && (
                             <div className="alert alert-danger" role="alert">
-                                {errores.general}
+                                {errores.general || errorRegiones}
                             </div>
                         )}
 
@@ -246,6 +211,8 @@ function Registro() {
                                 type="text"
                                 id="nombre"
                                 name="nombre"
+                                {...propsError("nombre", errores.nombre)}
+                                required
                                 className={`form-control ${
                                     errores.nombre ? "is-invalid" : ""
                                 }`}
@@ -256,7 +223,7 @@ function Registro() {
                             />
 
                             {errores.nombre && (
-                                <div className="invalid-feedback">
+                                <div id="nombre-error" className="invalid-feedback">
                                     {errores.nombre}
                                 </div>
                             )}
@@ -274,6 +241,9 @@ function Registro() {
                                 type="email"
                                 id="correo"
                                 name="correo"
+                                list="sugerencias-correo"
+                                {...propsError("correo", errores.correo)}
+                                required
                                 className={`form-control ${
                                     errores.correo ? "is-invalid" : ""
                                 }`}
@@ -283,8 +253,14 @@ function Registro() {
                                 autoComplete="email"
                             />
 
+                            <datalist id="sugerencias-correo">
+                                {sugerirCorreos(formulario.correo).map(sugerencia => (
+                                    <option key={sugerencia} value={sugerencia} />
+                                ))}
+                            </datalist>
+
                             {errores.correo && (
-                                <div className="invalid-feedback">
+                                <div id="correo-error" className="invalid-feedback">
                                     {errores.correo}
                                 </div>
                             )}
@@ -302,6 +278,10 @@ function Registro() {
                                 type="text"
                                 id="rut"
                                 name="rut"
+                                {...propsError("rut", errores.rut, "rut-ayuda")}
+                                required
+                                maxLength={12}
+                                autoComplete="off"
                                 className={`form-control ${
                                     errores.rut ? "is-invalid" : ""
                                 }`}
@@ -310,8 +290,12 @@ function Registro() {
                                 onChange={manejarCambio}
                             />
 
+                            <div id="rut-ayuda" className="form-text">
+                                Se agregan los puntos y el guion automáticamente.
+                            </div>
+
                             {errores.rut && (
-                                <div className="invalid-feedback">
+                                <div id="rut-error" className="invalid-feedback">
                                     {errores.rut}
                                 </div>
                             )}
@@ -328,11 +312,14 @@ function Registro() {
                             <select
                                 id="region"
                                 name="region"
+                                {...propsError("region", errores.region)}
+                                required
                                 className={`form-select ${
                                     errores.region ? "is-invalid" : ""
                                 }`}
                                 value={formulario.region}
                                 onChange={manejarCambio}
+                                autoComplete="off"
                             >
                                 <option value="">
                                     Selecciona una región
@@ -346,7 +333,7 @@ function Registro() {
                             </select>
 
                             {errores.region && (
-                                <div className="invalid-feedback">
+                                <div id="region-error" className="invalid-feedback">
                                     {errores.region}
                                 </div>
                             )}
@@ -363,6 +350,8 @@ function Registro() {
                             <select
                                 id="comuna"
                                 name="comuna"
+                                {...propsError("comuna", errores.comuna)}
+                                required
                                 className={`form-select ${
                                     errores.comuna ? "is-invalid" : ""
                                 }`}
@@ -382,7 +371,7 @@ function Registro() {
                             </select>
 
                             {errores.comuna && (
-                                <div className="invalid-feedback">
+                                <div id="comuna-error" className="invalid-feedback">
                                     {errores.comuna}
                                 </div>
                             )}
@@ -400,6 +389,8 @@ function Registro() {
                                 type="password"
                                 id="password"
                                 name="password"
+                                {...propsError("password", errores.password, "password-ayuda")}
+                                required
                                 className={`form-control ${
                                     errores.password ? "is-invalid" : ""
                                 }`}
@@ -407,10 +398,15 @@ function Registro() {
                                 value={formulario.password}
                                 onChange={manejarCambio}
                                 autoComplete="new-password"
+                                minLength={6}
                             />
 
+                            <div id="password-ayuda" className="form-text">
+                                Usa al menos 6 caracteres.
+                            </div>
+
                             {errores.password && (
-                                <div className="invalid-feedback">
+                                <div id="password-error" className="invalid-feedback">
                                     {errores.password}
                                 </div>
                             )}
@@ -428,6 +424,8 @@ function Registro() {
                                 type="password"
                                 id="confirmar"
                                 name="confirmar"
+                                {...propsError("confirmar", errores.confirmar)}
+                                required
                                 className={`form-control ${
                                     errores.confirmar ? "is-invalid" : ""
                                 }`}
@@ -438,7 +436,7 @@ function Registro() {
                             />
 
                             {errores.confirmar && (
-                                <div className="invalid-feedback">
+                                <div id="confirmar-error" className="invalid-feedback">
                                     {errores.confirmar}
                                 </div>
                             )}
@@ -450,6 +448,8 @@ function Registro() {
                                     type="checkbox"
                                     id="aceptaTerminos"
                                     name="aceptaTerminos"
+                                    {...propsError("aceptaTerminos", errores.aceptaTerminos)}
+                                    required
                                     className={`form-check-input ${
                                         errores.aceptaTerminos
                                             ? "is-invalid"
@@ -467,7 +467,7 @@ function Registro() {
                                 </label>
 
                                 {errores.aceptaTerminos && (
-                                    <div className="invalid-feedback">
+                                    <div id="aceptaTerminos-error" className="invalid-feedback">
                                         {errores.aceptaTerminos}
                                     </div>
                                 )}

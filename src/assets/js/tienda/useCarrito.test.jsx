@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AuthContext } from "../../../auth/authContext";
+import { MemoryRouter } from "react-router-dom";
+import { AuthContext } from "../../../auth/AuthContext.js";
 import useCarrito from "./useCarrito";
 
 function responderProducto(stock) {
@@ -17,9 +18,11 @@ function responderProducto(stock) {
 function crearWrapper(usuario) {
     return function Wrapper({ children }) {
         return (
-            <AuthContext.Provider value={{ usuario }}>
-                {children}
-            </AuthContext.Provider>
+            <MemoryRouter>
+                <AuthContext.Provider value={{ usuario }}>
+                    {children}
+                </AuthContext.Provider>
+            </MemoryRouter>
         );
     };
 }

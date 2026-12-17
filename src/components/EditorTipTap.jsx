@@ -5,11 +5,18 @@ import StarterKit from "@tiptap/starter-kit";
 
 import "./EditorTipTap.css";
 
-function EditorTiptap({ contenido = "", onChange }) {
+function EditorTiptap({ contenido = "", onChange, etiquetaId }) {
 
     const editor = useEditor({
         extensions: [StarterKit],
         content: contenido,
+        editorProps: {
+            attributes: {
+                role: "textbox",
+                "aria-multiline": "true",
+                ...(etiquetaId ? { "aria-labelledby": etiquetaId } : {})
+            }
+        },
 
         onUpdate: ({ editor }) => {
             onChange(editor.getHTML());
@@ -30,7 +37,7 @@ function EditorTiptap({ contenido = "", onChange }) {
     return (
         <div className="editor-tiptap">
 
-            <div className="editor-toolbar">
+            <div className="editor-toolbar" role="toolbar" aria-label="Formato del mensaje">
 
                 <button
                     type="button"

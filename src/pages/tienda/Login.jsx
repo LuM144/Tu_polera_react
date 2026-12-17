@@ -8,6 +8,7 @@ import FooterTienda from "../../components/tienda/FooterTienda";
 import {
     validarCorreo
 } from "../../assets/js/tienda/validacionesAuth";
+import { enfocarPrimerError, propsError, sugerirCorreos } from "../../assets/js/tienda/ayudasFormulario";
 import { useAuth } from "../../auth/useAuth";
 
 function Login() {
@@ -55,6 +56,7 @@ function Login() {
     setErrores(nuevosErrores);
 
     if (Object.keys(nuevosErrores).length > 0) {
+        enfocarPrimerError(e.currentTarget, nuevosErrores);
         return;
     }
 
@@ -129,6 +131,9 @@ function Login() {
                                 type="email"
                                 id="correo"
                                 name="correo"
+                                list="sugerencias-correo"
+                                {...propsError("correo", errores.correo)}
+                                required
                                 className={`form-control ${
                                     errores.correo ? "is-invalid" : ""
                                 }`}
@@ -138,8 +143,14 @@ function Login() {
                                 autoComplete="email"
                             />
 
+                            <datalist id="sugerencias-correo">
+                                {sugerirCorreos(formulario.correo).map(sugerencia => (
+                                    <option key={sugerencia} value={sugerencia} />
+                                ))}
+                            </datalist>
+
                             {errores.correo && (
-                                <div className="invalid-feedback">
+                                <div id="correo-error" className="invalid-feedback">
                                     {errores.correo}
                                 </div>
                             )}
@@ -157,6 +168,8 @@ function Login() {
                                 type="password"
                                 id="password"
                                 name="password"
+                                {...propsError("password", errores.password)}
+                                required
                                 className={`form-control ${
                                     errores.password ? "is-invalid" : ""
                                 }`}
@@ -167,7 +180,7 @@ function Login() {
                             />
 
                             {errores.password && (
-                                <div className="invalid-feedback">
+                                <div id="password-error" className="invalid-feedback">
                                     {errores.password}
                                 </div>
                             )}

@@ -95,11 +95,12 @@ function AdminEditarUsuario() {
                                     )}
 
                                     <div className="mb-3">
-                                        <label className="form-label">
+                                        <label className="form-label" htmlFor="usuario-id">
                                             ID
                                         </label>
 
                                         <input
+                                            id="usuario-id"
                                             type="text"
                                             className="form-control"
                                             value={
@@ -191,13 +192,15 @@ function AdminEditarUsuario() {
                                         <input
                                             id="rut"
                                             name="rut"
+                                            maxLength={12}
+                                            autoComplete="off"
                                             type="text"
                                             className={`form-control ${
                                                 errores.rut
                                                     ? "is-invalid"
                                                     : ""
                                             }`}
-                                            placeholder="12345678-9"
+                                            placeholder="12.345.678-9"
                                             value={formulario.rut}
                                             onChange={manejarCambio}
                                             required
